@@ -762,6 +762,52 @@ Castice.prototype.krok = function (dt, dz) {
   this.obj.geometry.attributes.color.needsUpdate = true;
 };
 
+// ================= KARTY (BLACKJACK) =================
+// Znaky barev (srdce, káry, piky, kříže) jako ploché tvary – žádné obrázky z internetu.
+var ZNAKY = {};
+function znakBarvy(nazev) {
+  if (ZNAKY[nazev]) { return ZNAKY[nazev]; }
+  var tvary = [];
+  function srdce(obracene) {
+    var k = obracene ? -1 : 1;
+    var s = new T.Shape();
+    s.moveTo(0, -0.45 * k);
+    s.bezierCurveTo(-0.15, -0.25 * k, -0.5, -0.05 * k, -0.5, 0.2 * k);
+    s.bezierCurveTo(-0.5, 0.45 * k, -0.15, 0.5 * k, 0, 0.25 * k);
+    s.bezierCurveTo(0.15, 0.5 * k, 0.5, 0.45 * k, 0.5, 0.2 * k);
+    s.bezierCurveTo(0.5, -0.05 * k, 0.15, -0.25 * k, 0, -0.45 * k);
+    return s;
+  }
+  function kruh(x, y, r) { var s = new T.Shape(); s.absarc(x, y, r, 0, Math.PI * 2, false); return s; }
+  function stopka() { var s = new T.Shape(); s.moveTo(0, 0); s.lineTo(0.15, -0.5); s.lineTo(-0.15, -0.5); s.lineTo(0, 0); return s; }
+  if (nazev === 'srdce') { tvary.push(srdce(false)); }
+  if (nazev === 'kary') {
+    var d = new T.Shape(); d.moveTo(0, 0.5); d.lineTo(0.36, 0); d.lineTo(0, -0.5); d.lineTo(-0.36, 0); d.lineTo(0, 0.5);
+    tvary.push(d);
+  }
+  if (nazev === 'piky') {
+    var p = srdce(true);
+    tvary.push(p); tvary.push(stopka());
+  }
+  if (nazev === 'krize') {
+    tvary.push(kruh(0, 0.24, 0.22)); tvary.push(kruh(-0.24, -0.06, 0.22)); tvary.push(kruh(0.24, -0.06, 0.22)); tvary.push(stopka());
+  }
+  ZNAKY[nazev] = new T.ShapeGeometry(tvary, 6);
+  return ZNAKY[nazev];
+}
+var BARVY_KARET = ['srdce', 'kary', 'piky', 'krize'];
+var HODNOTY_KARET = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+// Součet karet v blackjacku: obrázky = 10, eso = 11 nebo 1.
+function soucetKaret(karty) {
+  var soucet = 0, esa = 0;
+  for (var i = 0; i < karty.length; i++) {
+    var h = karty[i].h;
+    if (h === 0) { esa++; soucet += 11; } else { soucet += Math.min(10, h + 1); }
+  }
+  while (soucet > 21 && esa > 0) { soucet -= 10; esa--; }
+  return soucet;
+}
+
 // ================= HRA =================
 
 AFRAME.registerComponent('dzungle-beh', {
@@ -777,6 +823,10 @@ AFRAME.registerComponent('dzungle-beh', {
     this.skore = document.querySelector('#skore');
     this.varovani = document.querySelector('#varovani');
     this.bonus = document.querySelector('#bonus');
+    this.bjStul = document.querySelector('#blackjack');
+    this.bjInfo = document.querySelector('#bj-info');
+    this.panterOtoceni = 0;   // 0 = panter běží za hráčem, PI = sedí čelem k hráči (blackjack)
+    this.postavKarty();
     this.menu = document.querySelector('#menu');
     this.info = document.querySelector('#info');
     this.nebe = document.querySelector('#nebe');
@@ -865,11 +915,19 @@ AFRAME.registerComponent('dzungle-beh', {
 
     // Start: cedule paprskem / klikem, nebo tlačítko na pařezu prstem.
     document.querySelector('#start-cedule').addEventListener('click', function () { self.start(); });
+    // Blackjack: tlačítka na stole (prstem, paprskem nebo klikem).
+    document.querySelector('#bj-karta').addEventListener('dotyk', function () { self.bjKartu(); });
+    document.querySelector('#bj-staci').addEventListener('dotyk', function () { self.bjStaci(); });
     document.querySelector('#start-tlacitko').addEventListener('dotyk', function () { self.start(); });
 
     // Klávesnice na PC.
     window.addEventListener('keydown', function (e) {
       var k = e.code;
+      if (self.stav === 'blackjack') {
+        if (k === 'Space' || k === 'KeyH' || k === 'ArrowUp') { self.bjKartu(); }
+        if (k === 'Enter' || k === 'KeyS' || k === 'ArrowDown') { self.bjStaci(); }
+        return;
+      }
       if (self.stav === 'menu') {
         if (k === 'Space' || k === 'Enter') { self.start(); }
         return;
@@ -884,14 +942,13 @@ AFRAME.registerComponent('dzungle-beh', {
 
   ukazNavod: function () {
     this.info.setAttribute('value',
-      'Jsi opice a utikas dzungli.\nZa tebou jde cerny panter - ohledni se!\n' +
-      'Sbirej banany a uhybej prekazkam.\n\n' +
-      'BRYLE: mavni obema rukama doprava = doprava,\nobema rukama doleva = doleva,\n' +
-      'obe ruce nad hlavu = skok, obe ruce prudce dolu = skluz\n(pod nizke jeskyne).\n' +
-      'Na vysoke kere vyskoc nebo vybehni po rampe\na bez o patro vys. Narazis-li celem do kere, je konec!\n' +
-      'PC: A / D nebo sipky, mezernik = skok, S = skluz.\n' +
-      'Dva narazy rychle po sobe = panter te chyti!\n' +
-      'Banany v rade = KOMBO az x5, ZLATY banan = magnet.' +
+      'Jsi opice. Nejdriv hrajes BLACKJACK s panterem:\n' +
+      'vyhra = bonus a hraje se dal, prohra = HONICKA!\n\n' +
+      'BRYLE: obe ruce svihni doprava / doleva = drahy,\n' +
+      'obe ruce nad hlavu = skok, obe prudce dolu = skluz.\n' +
+      'PC: A / D nebo sipky, mezernik = skok, S = skluz.\n\n' +
+      'Sbirej banany (KOMBO az x5, ZLATY = magnet),\nskluzem pod jeskyne, na kere vyskoc.\n' +
+      'Dva narazy rychle po sobe = panter te chyti!' +
       (this.rekord ? '\nRekord: ' + this.rekord : ''));
   },
 
@@ -1062,8 +1119,237 @@ AFRAME.registerComponent('dzungle-beh', {
 
   // ---------- průběh hry ----------
 
+  // START z menu: nejdřív blackjack s panterem.
   start: function () {
     if (this.stav !== 'menu' || !this.nacteno) { return; }
+    this.zacniBlackjack();
+  },
+
+  // ---------- BLACKJACK S PANTEREM ----------
+  // Panter sedí za pařezem a rozdává. Vyhraješ = hraje se dál a sbíráš bonus do honičky,
+  // prohraješ = panter skočí přes stůl a začne honička.
+
+  postavKarty: function () {
+    var plocha = new THREE.PlaneGeometry(0.14, 0.2);
+    var okraj = new THREE.PlaneGeometry(0.12, 0.18);
+    this.matCervena = new THREE.MeshBasicMaterial({ color: '#d32f2f' });
+    this.matCerna = new THREE.MeshBasicMaterial({ color: '#1a1a1a' });
+    var matLic = new THREE.MeshBasicMaterial({ color: '#fbf8ef' });
+    var matRub = new THREE.MeshBasicMaterial({ color: '#1b5e20' });
+    var matRubOkraj = new THREE.MeshBasicMaterial({ color: '#2e7d32' });
+    var matVzor = new THREE.MeshBasicMaterial({ color: '#ffca28' });
+    this.karty = [];
+    for (var i = 0; i < 18; i++) {
+      var el = prvek('a-entity', { visible: 'false' }, this.bjStul);
+      var g = new THREE.Group();
+      g.add(new THREE.Mesh(plocha, matLic));
+      var znak = new THREE.Mesh(znakBarvy('srdce'), this.matCervena);
+      znak.position.set(0, -0.04, 0.001); znak.scale.setScalar(0.075);
+      g.add(znak);
+      // rub karty: zelený s okrajem a zlatým banánovým kosočtvercem
+      var rub = new THREE.Group();
+      rub.add(new THREE.Mesh(plocha, matRub));
+      var o = new THREE.Mesh(okraj, matRubOkraj); o.position.z = 0.0005; rub.add(o);
+      var vzor = new THREE.Mesh(znakBarvy('kary'), matVzor); vzor.scale.setScalar(0.09); vzor.position.z = 0.001; rub.add(vzor);
+      rub.position.z = 0.003;
+      g.add(rub);
+      el.setObject3D('mesh', g);
+      var text = prvek('a-text', { value: 'A', align: 'center', width: 2, color: '#1a1a1a', position: '0 0.052 0.002' }, el);
+      el.object3D.rotation.x = -0.9;   // karta leží na stole nakloněná k hráči
+      this.karty.push({ el: el, znak: znak, rub: rub, text: text, cil: new THREE.Vector3(), volna: true });
+    }
+  },
+
+  zacniBlackjack: function () {
+    this.uklid();
+    this.stav = 'blackjack';
+    this.bjVyhry = 0;
+    this.bjBonus = 0;
+    this.menu.object3D.visible = false;
+    this.menu.object3D.position.y = -100;
+    this.bjStul.object3D.position.y = 0;
+    this.bjStul.object3D.visible = true;
+    this.mezera = -3.4;           // panter si sedne naproti přes stůl
+    this.panterOtoceni = Math.PI;
+    this.panterX = 0;
+    this.hracX = 0;
+    this.draha = 1;
+    vrceni(0.3, 1);
+    this.novaRuka();
+  },
+
+  novaRuka: function () {
+    var i;
+    for (i = 0; i < this.karty.length; i++) { this.karty[i].volna = true; this.karty[i].el.object3D.visible = false; }
+    // zamíchaný balíček 52 karet
+    this.balicek = [];
+    for (var b = 0; b < 4; b++) { for (var h = 0; h < 13; h++) { this.balicek.push({ h: h, b: b }); } }
+    for (i = this.balicek.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var x = this.balicek[i]; this.balicek[i] = this.balicek[j]; this.balicek[j] = x;
+    }
+    this.bjHrac = [];
+    this.bjPanter = [];
+    this.bjFaze = 'rozdavani';
+    this.bjFronta = ['h', 'p', 'h', 'P'];   // P = panterova karta rubem nahoru
+    this.bjCas = 0.5;
+    this.bjZprava = 'Panter rozdava...';
+    this.bjZlost = 0;
+    this.bjUkaz();
+  },
+
+  // Dá kartu hráči ('h') nebo panterovi ('p', 'P' = skrytá).
+  bjDej: function (komu) {
+    var data = this.balicek.pop();
+    var k = null;
+    for (var i = 0; i < this.karty.length; i++) { if (this.karty[i].volna) { k = this.karty[i]; break; } }
+    var ruka = komu === 'h' ? this.bjHrac : this.bjPanter;
+    var karta = { h: data.h, b: data.b, skryta: komu === 'P', k: k };
+    ruka.push(karta);
+    if (k) {
+      k.volna = false;
+      var cervena = data.b < 2;
+      k.text.setAttribute('value', HODNOTY_KARET[data.h]);
+      k.text.setAttribute('color', cervena ? '#d32f2f' : '#1a1a1a');
+      k.znak.geometry = znakBarvy(BARVY_KARET[data.b]);
+      k.znak.material = cervena ? this.matCervena : this.matCerna;
+      k.rub.visible = karta.skryta;
+      k.el.object3D.position.set(0, 1.05, -1.7);   // karta vylétne z panterovy tlapy
+      k.el.object3D.visible = true;
+    }
+    this.bjRozloz(this.bjHrac, -0.52);
+    this.bjRozloz(this.bjPanter, -1.02);
+    zvuk(1400, 500, 0.06, 'triangle', 0.06);
+  },
+
+  // Karty v řadě vedle sebe uprostřed stolu.
+  bjRozloz: function (ruka, z) {
+    for (var i = 0; i < ruka.length; i++) {
+      if (!ruka[i].k) { continue; }
+      ruka[i].k.cil.set((i - (ruka.length - 1) / 2) * 0.155, 0.8 + i * 0.002, z);
+    }
+  },
+
+  bjUkaz: function () {
+    var hrac = soucetKaret(this.bjHrac);
+    var skryta = this.bjPanter.some(function (k) { return k.skryta; });
+    var panter = skryta ? soucetKaret(this.bjPanter.filter(function (k) { return !k.skryta; })) + ' + ?' : soucetKaret(this.bjPanter);
+    this.bjInfo.setAttribute('value', 'TY: ' + (this.bjHrac.length ? hrac : '-') + '      PANTER: ' + (this.bjPanter.length ? panter : '-') +
+      '\n' + this.bjZprava + '\nVyhry: ' + this.bjVyhry + '   Bonus do honicky: +' + this.bjBonus);
+  },
+
+  bjKartu: function () {
+    if (this.stav !== 'blackjack' || this.bjFaze !== 'hrac') { return; }
+    this.bjDej('h');
+    var s = soucetKaret(this.bjHrac);
+    if (s > 21) { this.bjVysledek('prohra', 'PRESAHL JSI 21!'); return; }
+    if (s === 21) { this.bjStaci(); return; }
+    this.bjUkaz();
+  },
+
+  bjStaci: function () {
+    if (this.stav !== 'blackjack' || this.bjFaze !== 'hrac') { return; }
+    this.bjFaze = 'panter';
+    this.bjCas = 0.6;
+    this.bjOdkryj();
+    this.bjZprava = 'Panter hraje...';
+    this.bjUkaz();
+  },
+
+  bjOdkryj: function () {
+    for (var i = 0; i < this.bjPanter.length; i++) {
+      var k = this.bjPanter[i];
+      if (k.skryta) { k.skryta = false; if (k.k) { k.k.rub.visible = false; } zvuk(900, 1300, 0.08, 'triangle', 0.06); }
+    }
+  },
+
+  bjVysledek: function (typ, duvod) {
+    this.bjFaze = 'konec';
+    this.bjOdkryj();
+    if (typ === 'vyhra') {
+      var blackjack = this.bjHrac.length === 2 && soucetKaret(this.bjHrac) === 21;
+      var body = blackjack ? 150 : 100;
+      this.bjVyhry++;
+      this.bjBonus += body;
+      this.bjZprava = (blackjack ? 'BLACKJACK! ' : 'VYHRAL JSI! ') + '+' + body + ' bodu. Hrajes dal!';
+      melodie([523, 659, 784, 1047], 0.08);
+      vrceni(0.2, 0.7);   // panter je naštvaný
+      this.bjCas = 2.6;
+    } else if (typ === 'remiza') {
+      this.bjZprava = 'REMIZA - hraje se znovu';
+      zvuk(500, 500, 0.25, 'triangle', 0.06);
+      this.bjCas = 2.2;
+    } else {
+      this.bjZprava = (duvod ? duvod + ' ' : '') + 'PANTER VYHRAL!\nUTIKEJ!!!';
+      this.bjZlost = 1;
+      vrceni(0.6, 1.6);
+      zvuk(400, 80, 0.8, 'sawtooth', 0.15);
+      this.bjCas = 2.2;
+    }
+    this.bjVysl = typ;
+    this.bjUkaz();
+  },
+
+  // Průběh blackjacku každý snímek: rozdávání, panterův tah, pauza po výsledku, let karet.
+  krokBlackjack: function (dt) {
+    var i;
+    for (i = 0; i < this.karty.length; i++) {
+      var k = this.karty[i];
+      if (!k.volna) { k.el.object3D.position.lerp(k.cil, Math.min(1, dt * 9)); }
+    }
+    this.bjCas -= dt;
+    if (this.bjCas > 0) { return; }
+    if (this.bjFaze === 'rozdavani') {
+      if (this.bjFronta.length) {
+        this.bjDej(this.bjFronta.shift());
+        this.bjCas = 0.35;
+        this.bjUkaz();
+        return;
+      }
+      if (soucetKaret(this.bjHrac) === 21) { this.bjFaze = 'hrac'; this.bjStaci(); return; }
+      this.bjFaze = 'hrac';
+      this.bjZprava = 'KARTU = dalsi karta     STACI = konec';
+      this.bjUkaz();
+    } else if (this.bjFaze === 'panter') {
+      var p = soucetKaret(this.bjPanter);
+      if (p < 17) { this.bjDej('p'); this.bjCas = 0.7; this.bjUkaz(); return; }
+      var h = soucetKaret(this.bjHrac);
+      var hracBJ = this.bjHrac.length === 2 && h === 21, panterBJ = this.bjPanter.length === 2 && p === 21;
+      if (hracBJ && !panterBJ) { this.bjVysledek('vyhra'); } else if (panterBJ && !hracBJ) { this.bjVysledek('prohra', 'PANTER MA BLACKJACK!'); } else if (p > 21 || h > p) { this.bjVysledek('vyhra'); } else if (h === p) { this.bjVysledek('remiza'); } else { this.bjVysledek('prohra'); }
+    } else if (this.bjFaze === 'konec') {
+      if (this.bjVysl === 'prohra') { this.zacniSkok(); } else { this.novaRuka(); }
+    }
+  },
+
+  // Panter skočí přes stůl i přes hráče, otočí se ve vzduchu a začne honička.
+  zacniSkok: function () {
+    this.stav = 'skok';
+    this.casSkoku = 0;
+    vrceni(0.6, 1.3);
+  },
+
+  krokSkoku: function (dt) {
+    this.casSkoku += dt;
+    var p = Math.min(1, this.casSkoku / 1.15);
+    var e = p * p * (3 - 2 * p);
+    this.mezera = -3.4 + (MEZERA_DALEKO + 3.4) * e;
+    this.panterSkok = Math.sin(p * Math.PI) * 2.7;
+    var otoc = Math.max(0, Math.min(1, (p - 0.45) / 0.5));
+    this.panterOtoceni = Math.PI * (1 - otoc * otoc * (3 - 2 * otoc));
+    this.bjStul.object3D.position.y = -3 * e;   // stůl zajede do země
+    if (p >= 1) {
+      this.panterSkok = 0;
+      this.panterOtoceni = 0;
+      this.bjStul.object3D.visible = false;
+      this.bjStul.object3D.position.y = -10;
+      for (var i = 0; i < this.karty.length; i++) { this.karty[i].volna = true; this.karty[i].el.object3D.visible = false; }
+      zvuk(110, 40, 0.3, 'sine', 0.3);   // dopad za zády
+      this.zacniBeh();
+    }
+  },
+
+  // Začátek honičky (po prohře v blackjacku).
+  zacniBeh: function () {
     this.uklid();
     this.stav = 'hra';
     this.metry = 0;
@@ -1083,7 +1369,7 @@ AFRAME.registerComponent('dzungle-beh', {
     this.casVrceni = 3;
     this.serie = 0;           // banány v řadě bez nárazu
     this.nasobic = 1;         // násobič bodů za banány (každých 10 banánů v řadě +1, max ×5)
-    this.bodyBanany = 0;
+    this.bodyBanany = this.bjBonus || 0;   // bonus vyhraný v blackjacku
     this.magnet = 0;
     this.dalsiMilnik = 250;
     this.menu.object3D.visible = false;
@@ -1093,6 +1379,7 @@ AFRAME.registerComponent('dzungle-beh', {
     this.spawnRada(-30);
     this.spawnRada(-43);
     zvuk(300, 900, 0.25, 'triangle', 0.15);
+    if (this.bjBonus) { this.ukazBonus('BONUS Z BLACKJACKU +' + this.bjBonus, '#80ff80'); }
   },
 
   uklid: function () {
@@ -1473,6 +1760,12 @@ AFRAME.registerComponent('dzungle-beh', {
       this.krokHry(dt);
     } else if (this.stav === 'konec') {
       this.krokKonce(dt);
+    } else if (this.stav === 'blackjack') {
+      this.rychlost = 0;
+      this.krokBlackjack(dt);
+    } else if (this.stav === 'skok') {
+      this.rychlost = 0;
+      this.krokSkoku(dt);
     } else {
       this.rychlost = 1.5;
       this.posunSvet(1.5 * dt, dt);
@@ -1680,6 +1973,7 @@ AFRAME.registerComponent('dzungle-beh', {
     var P = this.pt;
     this.panterX += (this.hracX - this.panterX) * Math.min(1, dt * 2.5);
     this.panter.object3D.position.set(this.panterX, this.panterSkok || 0, this.mezera);
+    this.panter.object3D.rotation.y = this.panterOtoceni;
     this.fazeBehu = (this.fazeBehu || 0) + dt * (beh ? 5 + this.rychlost * 0.75 : 0);
     var f = this.fazeBehu;
     // dupání tlap: při každém doskoku cvalu tupá rána (blíž = hlasitější)
@@ -1688,7 +1982,7 @@ AFRAME.registerComponent('dzungle-beh', {
       zvuk(95, 38, 0.14, 'sine', this.klopyt > 0 ? 0.3 : 0.1);
     }
     this.krokPantera = krok;
-    var vypad = this.stav === 'konec' ? Math.min(1, this.casKonce / 0.3) : 0;
+    var vypad = this.stav === 'konec' ? Math.min(1, this.casKonce / 0.3) : (this.stav === 'skok' ? 1 : 0);
     for (i = 0; i < P.nohy.length; i++) {
       var n = P.nohy[i];
       var strana = i % 2 ? 0.35 : 0;
@@ -1709,7 +2003,7 @@ AFRAME.registerComponent('dzungle-beh', {
     P.hlava.rotation.x = vypad ? 0.25 : -0.08 + (beh ? Math.sin(f + 0.6) * 0.05 : 0.12);
     P.hlava.rotation.y = vypad ? 0 : Math.sin(t * 0.7) * 0.18;
     // tlama: vrčí, po nárazu cení zuby, při výpadu řve naplno
-    var cilTlama = this.stav === 'konec' ? 1 : (this.klopyt > 0 ? 0.75 : 0.2 + Math.max(0, Math.sin(t * 1.7)) * 0.45);
+    var cilTlama = this.stav === 'konec' || this.stav === 'skok' || (this.stav === 'blackjack' && this.bjZlost) ? 1 : (this.klopyt > 0 ? 0.75 : 0.2 + Math.max(0, Math.sin(t * 1.7)) * 0.45);
     this.tlama += (cilTlama - this.tlama) * Math.min(1, dt * 8);
     P.celist.rotation.x = -0.05 - this.tlama * 0.55;
     for (i = 0; i < P.ocas.length; i++) {
