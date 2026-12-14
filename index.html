@@ -25,19 +25,16 @@
     </a-entity>
 
     <!-- ===== SCÉNA: Džungle útěk – opice utíká před panterem ===== -->
-    <a-sky id="nebe" color="#8cc9a0"></a-sky>
+    <!-- Obloha s přechodem barev – staví ji js/main.js -->
+    <a-entity id="nebe"></a-entity>
 
     <!-- Celá hra; logika je v komponentě dzungle-beh (js/main.js) -->
     <a-entity id="hra" dzungle-beh>
 
       <!-- Svět ubíhá kolem hráče (hráč stojí, svět se posouvá k němu a do stran) -->
       <a-entity id="svet">
-        <!-- tráva a stezka se třemi drahami -->
-        <a-plane rotation="-90 0 0" position="0 0 -40" width="80" height="110" color="#3f7d2f"></a-plane>
-        <a-plane rotation="-90 0 0" position="0 0.005 -40" width="4.1" height="110" color="#8b6b45"></a-plane>
-        <!-- okraje stezky -->
-        <a-box position="-2.1 0.06 -40" width="0.14" height="0.12" depth="110" color="#5d4037"></a-box>
-        <a-box position="2.1 0.06 -40" width="0.14" height="0.12" depth="110" color="#5d4037"></a-box>
+        <!-- Záložní zem pod džunglí; stezku, stromy a rostliny staví js/main.js po úsecích -->
+        <a-plane rotation="-90 0 0" position="0 -0.03 -30" width="120" height="120" color="#2a4f1f"></a-plane>
 
         <!-- Černý panter: běží za hráčem (ohlédni se!) -->
         <a-entity id="panter" position="0 0 4.5">
@@ -57,7 +54,7 @@
             <a-entity class="panter-noha" position="0.14 0.42 0.42"><a-cylinder position="0 -0.21 0" radius="0.055" height="0.44" color="#151515"></a-cylinder></a-entity>
           </a-entity>
         </a-entity>
-        <!-- Překážky, banány a stromy kolem stezky přidává js/main.js -->
+        <!-- Překážky, banány, motýly a džungli přidává js/main.js -->
       </a-entity>
 
       <!-- Tělo opice: hráč je opice, uvidí ho, když se podívá dolů -->
