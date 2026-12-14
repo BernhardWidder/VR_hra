@@ -24,22 +24,74 @@
       <a-entity id="pravy-paprsek" paprsek-ruky="ruka: right"></a-entity>
     </a-entity>
 
-    <!-- ===== SCÉNA: sem patří objekty aplikace (ukázku nahraďte) ===== -->
-    <a-sky color="#a9d8ff"></a-sky>
-    <a-plane rotation="-90 0 0" width="20" height="20" color="#7bb661"></a-plane>
+    <!-- ===== SCÉNA: Džungle útěk – opice utíká před panterem ===== -->
+    <a-sky id="nebe" color="#8cc9a0"></a-sky>
 
-    <!-- Namiř paprskem z ruky a štípni prsty (na PC klik myší) -->
-    <a-box class="clickable" zmen-barvu position="0 1.5 -2.5" color="#e74c3c"></a-box>
+    <!-- Celá hra; logika je v komponentě dzungle-beh (js/main.js) -->
+    <a-entity id="hra" dzungle-beh>
 
-    <!-- Stůl s objekty na dosah ruky -->
-    <a-box position="0 0.4 -0.55" width="1" height="0.8" depth="0.4" color="#8d6e63"></a-box>
-    <!-- Chyť rukou -->
-    <a-sphere grabbable zmen-barvu="udalost: uchopeno" position="-0.2 0.9 -0.5" radius="0.07" color="#3498db"></a-sphere>
-    <!-- Tlačítko: zmáčkni ukazováčkem (na PC klik myší) -->
-    <a-cylinder position="0.2 0.81 -0.5" radius="0.075" height="0.02" color="#444"></a-cylinder>
-    <a-cylinder tlacitko zmen-barvu="udalost: dotyk" position="0.2 0.835 -0.5" radius="0.06" height="0.03" color="#f1c40f"></a-cylinder>
+      <!-- Svět ubíhá kolem hráče (hráč stojí, svět se posouvá k němu a do stran) -->
+      <a-entity id="svet">
+        <!-- tráva a stezka se třemi drahami -->
+        <a-plane rotation="-90 0 0" position="0 0 -40" width="80" height="110" color="#3f7d2f"></a-plane>
+        <a-plane rotation="-90 0 0" position="0 0.005 -40" width="4.1" height="110" color="#8b6b45"></a-plane>
+        <!-- okraje stezky -->
+        <a-box position="-2.1 0.06 -40" width="0.14" height="0.12" depth="110" color="#5d4037"></a-box>
+        <a-box position="2.1 0.06 -40" width="0.14" height="0.12" depth="110" color="#5d4037"></a-box>
 
-    <a-text value="Ahoj VR!" position="0 2.4 -2.5" align="center" width="4" color="#222"></a-text>
+        <!-- Černý panter: běží za hráčem (ohlédni se!) -->
+        <a-entity id="panter" position="0 0 4.5">
+          <a-entity id="panter-telo">
+            <a-box position="0 0.5 0" width="0.42" height="0.38" depth="1.15" color="#121212"></a-box>
+            <a-sphere position="0 0.72 -0.68" radius="0.19" color="#161616"></a-sphere>
+            <a-box position="0 0.66 -0.86" width="0.15" height="0.1" depth="0.12" color="#1c1c1c"></a-box>
+            <a-cone position="-0.1 0.9 -0.66" radius-bottom="0.06" radius-top="0" height="0.1" color="#121212"></a-cone>
+            <a-cone position="0.1 0.9 -0.66" radius-bottom="0.06" radius-top="0" height="0.1" color="#121212"></a-cone>
+            <a-sphere position="-0.08 0.77 -0.84" radius="0.03" material="shader: flat; color: #ffd400"></a-sphere>
+            <a-sphere position="0.08 0.77 -0.84" radius="0.03" material="shader: flat; color: #ffd400"></a-sphere>
+            <a-cylinder position="0 0.7 0.82" rotation="-55 0 0" radius="0.035" height="0.7" color="#121212"></a-cylinder>
+            <!-- nohy (otáčejí se při běhu) -->
+            <a-entity class="panter-noha" position="-0.14 0.42 -0.42"><a-cylinder position="0 -0.21 0" radius="0.055" height="0.44" color="#151515"></a-cylinder></a-entity>
+            <a-entity class="panter-noha" position="0.14 0.42 -0.42"><a-cylinder position="0 -0.21 0" radius="0.055" height="0.44" color="#151515"></a-cylinder></a-entity>
+            <a-entity class="panter-noha" position="-0.14 0.42 0.42"><a-cylinder position="0 -0.21 0" radius="0.055" height="0.44" color="#151515"></a-cylinder></a-entity>
+            <a-entity class="panter-noha" position="0.14 0.42 0.42"><a-cylinder position="0 -0.21 0" radius="0.055" height="0.44" color="#151515"></a-cylinder></a-entity>
+          </a-entity>
+        </a-entity>
+        <!-- Překážky, banány a stromy kolem stezky přidává js/main.js -->
+      </a-entity>
+
+      <!-- Tělo opice: hráč je opice, uvidí ho, když se podívá dolů -->
+      <a-entity id="opice" position="0 0 0.08">
+        <a-sphere position="0 0.62 0" radius="0.2" scale="1 1.25 0.85" color="#7b4a26"></a-sphere>
+        <a-sphere position="0 0.6 -0.1" radius="0.14" scale="1 1.2 0.6" color="#d9a066"></a-sphere>
+        <a-entity class="opice-noha" position="-0.1 0.42 0"><a-cylinder position="0 -0.2 0" radius="0.055" height="0.42" color="#6b3f20"></a-cylinder></a-entity>
+        <a-entity class="opice-noha" position="0.1 0.42 0"><a-cylinder position="0 -0.2 0" radius="0.055" height="0.42" color="#6b3f20"></a-cylinder></a-entity>
+        <a-torus position="0 0.5 0.22" rotation="0 90 0" radius="0.18" radius-tubular="0.025" arc="200" color="#6b3f20"></a-torus>
+      </a-entity>
+
+      <!-- Skóre a varování během hry -->
+      <a-entity id="hud" visible="false">
+        <a-plane position="0 2.45 -5.02" width="2.8" height="0.45" color="#3e2723"></a-plane>
+        <a-text id="skore" value="BANANY 0   |   0 m" position="0 2.45 -5" align="center" width="4" color="#ffe135"></a-text>
+        <a-text id="varovani" value="! PANTER TE DOHANI !" position="0 2.05 -5" align="center" width="4" color="#ff5252" visible="false"></a-text>
+      </a-entity>
+
+      <!-- Menu: start a výsledky -->
+      <a-entity id="menu">
+        <a-plane position="0 1.95 -3.62" width="3.3" height="2" color="#4e342e"></a-plane>
+        <a-text value="DZUNGLE UTEK" position="0 2.65 -3.58" align="center" width="5" color="#ffe135"></a-text>
+        <a-text id="info" value="" position="0 1.95 -3.58" align="center" width="2.9" color="#ffffff"></a-text>
+        <!-- START: namiř paprskem a štípni (na PC klik) -->
+        <a-box id="start-cedule" class="clickable" position="0 1.2 -3.5" width="1.2" height="0.35" depth="0.08" color="#2e7d32">
+          <a-text value="START" position="0 0 0.05" align="center" width="3" color="#ffffff"></a-text>
+        </a-box>
+        <!-- START i tlačítkem na pařezu – zmáčkni ukazováčkem -->
+        <a-cylinder position="0.32 0.39 -0.45" radius="0.1" height="0.78" color="#6d4c41"></a-cylinder>
+        <a-cylinder id="start-tlacitko" tlacitko position="0.32 0.795 -0.45" radius="0.06" height="0.03" color="#e53935"></a-cylinder>
+        <a-text value="START" position="0.32 0.92 -0.45" align="center" width="2" color="#ffffff"></a-text>
+      </a-entity>
+
+    </a-entity>
 
   </a-scene>
 </body>
