@@ -7,8 +7,11 @@
  * Vysoké ploché keře: dá se na ně vyskočit (nebo vyběhnout po nájezdu) a běžet o patro výš.
  * Náraz čelem do keře = konec.
  *
- * Ovládání v brýlích: obě ruce doleva / doprava = změna dráhy, obě ruce nad hlavu = skok.
- * Na PC: A / D nebo šipky = dráhy, W / šipka nahoru / mezerník = skok.
+ * Malé jeskyně: pod nízký skalní převis se musí podklouznout (skluz).
+ *
+ * Ovládání v brýlích: mávnutí pravou rukou doprava = dráha vpravo, levou rukou doleva = vlevo,
+ * obě ruce nad hlavu = skok, obě ruce prudce dolů = skluz.
+ * Na PC: A / D nebo šipky = dráhy, W / šipka nahoru / mezerník = skok, S / šipka dolů = skluz.
  */
 
 var DRAHY = [-1.3, 0, 1.3];   // x souřadnice tří drah
@@ -499,7 +502,44 @@ function postavVysokyKer(delka, rampa) {
   return b.objekt();
 }
 
+// ================= JESKYNĚ =================
+// Skalní převis: pilíře po stranách a nízký strop (spodek ve výšce ~0,85 m), krápníky, mech a kořeny.
+function postavJeskyni(sirka) {
+  var G = tvary();
+  var b = new Stavebnice();
+  var SKALA = ['#6d6a63', '#5f5c56', '#7a766c'];
+  var p = sirka / 2;
+  var i, x;
+  for (var s = -1; s <= 1; s += 2) {   // pilíře
+    b.pridej(G.koule0, s * (p + 0.05), 0.5, 0, 0.32, 0.6, 0.95, otoc(0, Math.random() * 6, 0), vyber(SKALA), 0.3, 0.5);
+    b.pridej(G.koule0, s * (p + 0.1), 1.35, 0, 0.36, 0.55, 1, otoc(0, Math.random() * 6, 0), vyber(SKALA), 0.3, 0.5);
+  }
+  // strop z několika balvanů
+  for (x = -p; x <= p + 0.01; x += 0.7) {
+    b.pridej(G.koule1, x, 1.45, nahodne(-0.1, 0.1), 0.55, 0.55, 0.95, otoc(0, Math.random() * 6, 0), vyber(SKALA), 0.3, 0.5);
+  }
+  b.pridej(G.koule1, 0, 1.95, 0, p + 0.4, 0.35, 0.95, null, '#4f7f3a', 0.3, 0.5);   // mech a tráva navrchu
+  // krápníky a kořeny visící ze stropu (spodek ~0,85 m)
+  for (i = 0; i < Math.round(sirka * 3); i++) {
+    x = nahodne(-p + 0.1, p - 0.1);
+    b.pridej(G.kuzel, x, 0.98, nahodne(-0.6, 0.6), nahodne(0.04, 0.07), nahodne(0.15, 0.3), nahodne(0.04, 0.07), otoc(Math.PI, 0, 0), vyber(SKALA), 0.2);
+  }
+  for (i = 0; i < Math.round(sirka * 2); i++) {
+    b.vetev(G.valec, nahodne(-p, p), 1.1, nahodne(-0.8, 0.8), nahodne(-0.2, 0.2), -1, 0, nahodne(0.15, 0.3), 0.015, 0.015, '#4e3b2a', 0.2);
+  }
+  // tmavý vnitřek a svítící houbičky u pilířů
+  b.pridej(G.kvadr, 0, 1.15, -0.95, sirka + 0.3, 0.5, 0.05, null, '#25231f', 0.1);
+  for (s = -1; s <= 1; s += 2) {
+    b.pridej(G.koule0, s * (p - 0.15), 0.05, 0.6, 0.06, 0.04, 0.06, null, '#b2ff59', 0.1);
+  }
+  return b.objekt();
+}
+
 // ================= PANTER =================
+var VELIKOST_PANTERA = 1.8;   // obří panter (1 = skutečná velikost)
+var MEZERA_DALEKO = 6.5;      // normálně běží takhle daleko za hráčem (m)
+var MEZERA_BLIZKO = 3.3;      // po nárazu je takhle blízko – hlava kousek za hráčem
+var MEZERA_VYPAD = 2.15;      // při výpadu má tlamu těsně u obličeje
 // Černý panter z mnoha dílů: svalnaté tělo, hlava s otevírací tlamou a tesáky,
 // svítící oči, nohy ze dvou článků (cval) a dlouhý ocas.
 function postavPantera() {
@@ -513,7 +553,11 @@ function postavPantera() {
   var trup = dil(koren, 0, 0.62, 0);
   mesh(trup, function (b) {
     b.pridej(G.koule1, 0, 0.04, -0.36, 0.23, 0.29, 0.36, null, SRST, 0.22, 0.12);   // hrudník
-    b.pridej(G.koule1, 0, 0.0, 0.04, 0.18, 0.21, 0.38, null, SRST2, 0.22, 0.1);    // pas
+    b.pridej(G.koule1, 0, 0.02, 0.04, 0.14, 0.17, 0.38, null, SRST2, 0.22, 0.1);    // vyhublý pas
+    for (var z = 0; z < 4; z++) {   // vystouplá žebra – panter je hladový
+      b.pridej(G.koule0, -0.16 + z * 0.012, 0.02, -0.2 + z * 0.09, 0.05, 0.17, 0.025, otoc(0, 0, 0.15), '#262631', 0.15);
+      b.pridej(G.koule0, 0.16 - z * 0.012, 0.02, -0.2 + z * 0.09, 0.05, 0.17, 0.025, otoc(0, 0, -0.15), '#262631', 0.15);
+    }
     b.pridej(G.koule1, 0, 0.03, 0.4, 0.2, 0.24, 0.27, null, SRST, 0.22, 0.12);     // boky
     b.pridej(G.koule1, -0.12, 0.2, -0.42, 0.09, 0.08, 0.14, null, SRST2, 0.2, 0.1); // lopatky
     b.pridej(G.koule1, 0.12, 0.2, -0.42, 0.09, 0.08, 0.14, null, SRST2, 0.2, 0.1);
@@ -590,7 +634,20 @@ function postavPantera() {
     ocas.push(clanek);
     rodic = clanek;
   }
-  return { obj: koren, trup: trup, hlava: hlava, celist: celist, nohy: nohy, ocas: ocas, oci: oci };
+  // sliny visící z tlamy (natahují se a odkapávají)
+  var sliny = [];
+  var matSliny = new T.MeshLambertMaterial({ color: '#dfe9ef', transparent: true, opacity: 0.75 });
+  [[-0.045, -0.3], [0.05, -0.28], [0.0, -0.33]].forEach(function (m) {
+    var slina = new T.Group();
+    slina.position.set(m[0], -0.03, m[1]);
+    var kapka = new T.Mesh(G.koule1, matSliny);
+    kapka.position.y = -0.5; kapka.scale.set(0.006, 0.5, 0.006);
+    slina.add(kapka);
+    celist.add(slina);
+    sliny.push({ obj: slina, faze: Math.random() * 6 });
+  });
+  koren.scale.setScalar(VELIKOST_PANTERA);
+  return { obj: koren, trup: trup, hlava: hlava, celist: celist, nohy: nohy, ocas: ocas, oci: oci, sliny: sliny };
 }
 
 // Hluboké zavrčení / řev panteru (šum přes filtr + nízký tón).
@@ -656,12 +713,18 @@ AFRAME.registerComponent('dzungle-beh', {
     this.tlama = 0;        // jak moc má panter otevřenou tlamu
     this.tukCas = 0;
     this.nacteno = false;
-    this.mezera = 4.5;     // jak daleko za hráčem je panter
+    this.mezera = MEZERA_DALEKO; // jak daleko za hráčem je panter
     this.panterX = 0;
     this.klopyt = 0;       // jak dlouho ještě je panter blízko po nárazu
     this.rychlost = 0;
     this.blikani = 0;
     this.ruceNahore = false;
+    this.ruka = { left: { p: new THREE.Vector3(), v: new THREE.Vector3(), ok: false },
+      right: { p: new THREE.Vector3(), v: new THREE.Vector3(), ok: false } };
+    this.cekaniRuce = 0;   // pauza po mávnutí, aby jedno mávnutí = jedna dráha
+    this.poSkoku = 0;      // po spuštění rukou ze skoku se chvíli nehlídá skluz
+    this.skluzCas = 0;     // jak dlouho ještě klouže
+    this.prikrceni = 0;    // 0 = stojí, 1 = leží ve skluzu
     this.rekord = 0;
     try { this.rekord = parseInt(localStorage.getItem('dzungle-rekord'), 10) || 0; } catch (e) { }
 
@@ -700,6 +763,7 @@ AFRAME.registerComponent('dzungle-beh', {
       if (k === 'KeyA' || k === 'ArrowLeft') { self.zmenDrahu(self.draha - 1); }
       if (k === 'KeyD' || k === 'ArrowRight') { self.zmenDrahu(self.draha + 1); }
       if (k === 'KeyW' || k === 'ArrowUp' || k === 'Space') { self.skoc(); }
+      if (k === 'KeyS' || k === 'ArrowDown') { self.skluz(); }
     });
   },
 
@@ -707,10 +771,10 @@ AFRAME.registerComponent('dzungle-beh', {
     this.info.setAttribute('value',
       'Jsi opice a utikas dzungli.\nZa tebou jde cerny panter - ohledni se!\n' +
       'Sbirej banany a uhybej prekazkam.\n\n' +
-      'BRYLE: obe ruce doleva / doprava = zmena drahy,\n' +
-      'obe ruce nad hlavu = skok (kameny, hadi, kmeny).\n' +
+      'BRYLE: mavni pravou rukou doprava = doprava,\nlevou rukou doleva = doleva,\n' +
+      'obe ruce nad hlavu = skok, obe ruce prudce dolu = skluz\n(pod nizke jeskyne).\n' +
       'Na vysoke kere vyskoc nebo vybehni po rampe\na bez o patro vys. Narazis-li celem do kere, je konec!\n' +
-      'PC: A / D nebo sipky, mezernik = skok.\n' +
+      'PC: A / D nebo sipky, mezernik = skok, S = skluz.\n' +
       'Dva narazy rychle po sobe = panter te chyti!' +
       (this.rekord ? '\nRekord: ' + this.rekord : ''));
   },
@@ -831,6 +895,14 @@ AFRAME.registerComponent('dzungle-beh', {
       houby(b, 1.5, 0.25);
       o.el.setObject3D('mesh', b.objekt());
     }
+    // Malá jeskyně (skalní převis) v jedné dráze a široká přes celou stezku – podklouznout!
+    for (i = 0; i < 5; i++) {
+      var siroka = i >= 3;
+      o = this.novaPrekazka(siroka ? 'tunel' : 'jeskyne', false, 0.9);
+      o.podlez = true;
+      o.vyskaPrek = 9;
+      o.el.setObject3D('mesh', postavJeskyni(siroka ? 4.4 : 1.35));
+    }
   },
 
   postavBanany: function () {
@@ -856,9 +928,10 @@ AFRAME.registerComponent('dzungle-beh', {
     this.y = 0;
     this.vy = 0;
     this.zem = 0;
+    this.skluzCas = 0;
     this.obsazeno = [0, 0, 0];
     this.klopyt = 0;
-    this.mezera = 4.5;
+    this.mezera = MEZERA_DALEKO;
     this.doRady = 12;         // za kolik metrů přijde další řada překážek
     this.casHudu = 0;
     this.casVrceni = 3;
@@ -926,38 +999,66 @@ AFRAME.registerComponent('dzungle-beh', {
   skoc: function () {
     if (this.stav !== 'hra' || this.y - this.zem > 0.05) { return; }
     this.vy = 7.8;   // výskok ~1,25 m – stačí na keř
+    this.skluzCas = 0;
     zvuk(250, 700, 0.25, 'triangle', 0.12);
   },
 
   // Ruce: poloha obou dlaní vůči hlavě určuje dráhu, ruce nad hlavou = skok.
-  ovladaniRukama: function () {
+  // Skluz: opice se na chvíli přikrčí k zemi (projde pod jeskyní). Ve vzduchu rychle spadne dolů.
+  skluz: function () {
+    if (this.stav !== 'hra') { return; }
+    if (this.y - this.zem > 0.05) { this.vy = -12; }
+    if (this.skluzCas <= 0) { zvuk(600, 150, 0.35, 'triangle', 0.1); }
+    this.skluzCas = 0.85;
+  },
+
+  // Ruce: mávnutí pravou rukou doprava = dráha vpravo, levou doleva = dráha vlevo,
+  // obě ruce nad hlavou = skok, obě ruce prudce dolů = skluz.
+  ovladaniRukama: function (dt) {
+    if (this.cekaniRuce > 0) { this.cekaniRuce -= dt; }
+    if (this.poSkoku > 0) { this.poSkoku -= dt; }
     if (!veBrylich(this.el.sceneEl)) { return; }
     var kamera = this.kamera.getObject3D('camera');
     if (!kamera) { return; }
     kamera.getWorldPosition(this.vHlava);
-    var n = 0, soucetX = 0, nejnizsi = Infinity;
+    var n = 0, dolu = 0, nejnizsi = Infinity, nejvyssi = -Infinity;
     for (var i = 0; i < this.ruce.length; i++) {
       var ruka = this.ruce[i];
       var ovladani = ruka.components['hand-tracking-controls'];
-      if (!ovladani || !ovladani.hasPoses) { continue; }
+      if (!ovladani) { continue; }
+      var stav = this.ruka[ovladani.data.hand];
+      if (!stav) { continue; }
+      if (!ovladani.hasPoses) { stav.ok = false; continue; }
       var k = ovladani.jointPoses;
       var o = 10 * 16 + 12; // kloub uprostřed dlaně (záprstí prostředníčku)
       this.vRuka.set(k[o], k[o + 1], k[o + 2]);
       ruka.object3D.localToWorld(this.vRuka);
+      // rychlost ruky (vyhlazená)
+      if (stav.ok && dt > 0) {
+        var a = Math.min(1, dt * 18);
+        stav.v.x += ((this.vRuka.x - stav.p.x) / dt - stav.v.x) * a;
+        stav.v.y += ((this.vRuka.y - stav.p.y) / dt - stav.v.y) * a;
+      } else {
+        stav.v.set(0, 0, 0);
+      }
+      stav.p.copy(this.vRuka);
+      stav.ok = true;
       n++;
-      soucetX += this.vRuka.x;
       nejnizsi = Math.min(nejnizsi, this.vRuka.y);
+      nejvyssi = Math.max(nejvyssi, this.vRuka.y);
+      // rychlé mávnutí do strany (víc do strany než nahoru/dolů)
+      if (this.cekaniRuce <= 0 && Math.abs(stav.v.x) > 1.1 && Math.abs(stav.v.x) > Math.abs(stav.v.y) * 1.3) {
+        if (ovladani.data.hand === 'right' && stav.v.x > 0) { this.zmenDrahu(this.draha + 1); this.cekaniRuce = 0.4; }
+        if (ovladani.data.hand === 'left' && stav.v.x < 0) { this.zmenDrahu(this.draha - 1); this.cekaniRuce = 0.4; }
+      }
+      if (stav.v.y < -1.1) { dolu++; }
     }
     if (!n) { return; }
-    var dx = soucetX / n - this.vHlava.x;
-    var prah = n === 2 ? 0.2 : 0.35;
-    var nova = dx < -prah ? 0 : (dx > prah ? 2 : 1);
-    // Aby dráha neposkakovala na hranici: zpět doprostřed až kus před prahem.
-    if (nova === 1 && this.draha !== 1 && Math.abs(dx) > prah - 0.07) { nova = this.draha; }
-    this.zmenDrahu(nova);
     var nahore = n === 2 && nejnizsi > this.vHlava.y;
     if (nahore && !this.ruceNahore) { this.skoc(); }
+    if (!nahore && this.ruceNahore) { this.poSkoku = 0.7; }   // ruce padající ze skoku nejsou skluz
     this.ruceNahore = nahore;
+    if (dolu === 2 && this.poSkoku <= 0 && nejvyssi < this.vHlava.y - 0.25 && this.skluzCas <= 0) { this.skluz(); }
   },
 
   // Nová řada překážek daleko vpředu (v mlze).
@@ -978,13 +1079,18 @@ AFRAME.registerComponent('dzungle-beh', {
       // jen překážky ve volných drahách, aspoň jedna dráha zůstane průchozí
       volne.sort(function () { return Math.random() - 0.5; });
       if (volne.length === 2 && Math.random() < 0.6) {
-        var typ2 = vyber(['kamen', 'had', 'strom', 'lovec']);
+        var typ2 = vyber(['kamen', 'had', 'strom', 'lovec', 'jeskyne']);
         this.aktivuj(typ2, volne[0], z);
       }
       if (Math.random() < 0.6) {
         var dv = volne[volne.length - 1];
         for (i = 0; i < 4; i++) { this.pridejBanan(DRAHY[dv], 0.55, z + 2 - i * 1.5); }
       }
+      return;
+    }
+    if (Math.random() < 0.1) {   // široká jeskyně přes celou stezku – jen skluzem
+      this.aktivuj('tunel', null, z);
+      for (i = 0; i < 4; i++) { this.pridejBanan(DRAHY[1], 0.3, z + 1.5 - i * 1.2); }
       return;
     }
     if (Math.random() < 0.12) {
@@ -997,7 +1103,7 @@ AFRAME.registerComponent('dzungle-beh', {
     var nizka = -1;
     for (i = 0; i < pocet; i++) {
       var r = Math.random();
-      var typ = r < 0.28 ? 'kamen' : (r < 0.5 ? 'had' : (r < 0.8 ? 'strom' : 'lovec'));
+      var typ = r < 0.22 ? 'kamen' : (r < 0.4 ? 'had' : (r < 0.62 ? 'strom' : (r < 0.8 ? 'lovec' : 'jeskyne')));
       if (this.aktivuj(typ, drahy[i], z) && (typ === 'kamen' || typ === 'had')) { nizka = drahy[i]; }
     }
     if (nizka >= 0 && Math.random() < 0.5) {
@@ -1105,14 +1211,16 @@ AFRAME.registerComponent('dzungle-beh', {
 
   kolize: function () {
     var i;
-    var teloY = 0.6 + this.y; // střed těla opice
+    var teloY = 0.6 + this.y - this.prikrceni * 0.35; // střed těla opice
     for (i = 0; i < this.prekazky.length; i++) {
       var o = this.prekazky[i];
       if (!o.aktivni || o.zasazena) { continue; }
       if (Math.abs(o.z) > o.hloubka + 0.25) { continue; }
       var x = o.draha === null ? this.hracX : DRAHY[o.draha];
       if (Math.abs(x - this.hracX) > 0.7) { continue; }
-      if (this.y > o.vyskaPrek * 0.7) { continue; } // přeskočil (nebo běží po keři)
+      if (o.podlez) {   // jeskyně: projde jen ve skluzu
+        if (this.prikrceni > 0.5 || this.skluzCas > 0.1) { continue; }
+      } else if (this.y > o.vyskaPrek * 0.7) { continue; } // přeskočil (nebo běží po keři)
       this.naraz(o);
       if (this.stav !== 'hra') { return; }
     }
@@ -1158,7 +1266,7 @@ AFRAME.registerComponent('dzungle-beh', {
       this.rychlost = 1.5;
       this.posunSvet(1.5 * dt, dt);
       this.hracX += (0 - this.hracX) * Math.min(1, dt * 4);
-      this.mezera += (4.5 - this.mezera) * Math.min(1, dt * 2);
+      this.mezera += (MEZERA_DALEKO - this.mezera) * Math.min(1, dt * 2);
     }
 
     // Červené bliknutí po nárazu.
@@ -1171,12 +1279,15 @@ AFRAME.registerComponent('dzungle-beh', {
     }
 
     // Svět posunutý podle polohy hráče do strany a výšky skoku.
-    this.svet.object3D.position.set(-this.hracX, -this.y, 0);
+    // při skluzu se svět zvedne = hráč je níž u země
+    if (this.skluzCas > 0) { this.skluzCas -= dt; }
+    this.prikrceni += ((this.skluzCas > 0 ? 1 : 0) - this.prikrceni) * Math.min(1, dt * 14);
+    this.svet.object3D.position.set(-this.hracX, -this.y + this.prikrceni * 0.6, 0);
     this.animuj(dt);
   },
 
   krokHry: function (dt) {
-    this.ovladaniRukama();
+    this.ovladaniRukama(dt);
     this.zaklad = Math.min(16, this.zaklad + 0.12 * dt);
     this.zpomaleni = Math.min(1, this.zpomaleni + dt * 0.35);
     var v = this.zaklad * this.zpomaleni;
@@ -1208,7 +1319,7 @@ AFRAME.registerComponent('dzungle-beh', {
       this.klopyt -= dt;
       if (this.klopyt <= 0) { this.varovani.object3D.visible = false; }
     }
-    var cilMezera = this.klopyt > 0 ? 1.7 : 4.5;
+    var cilMezera = this.klopyt > 0 ? MEZERA_BLIZKO : MEZERA_DALEKO;
     this.mezera += (cilMezera - this.mezera) * Math.min(1, dt * 1.5);
     this.casVrceni -= dt;
     if (this.casVrceni <= 0) {
@@ -1262,8 +1373,8 @@ AFRAME.registerComponent('dzungle-beh', {
     this.rychlost = 0;
     // výpad až k obličeji hráče s otevřenou tlamou
     var p = Math.min(1, this.casKonce / 0.45);
-    this.mezera += (1.25 - this.mezera) * p;
-    this.panterSkok = this.y + 0.25 * Math.sin(p * Math.PI / 2) + Math.sin(p * Math.PI) * 0.3;
+    this.mezera += (MEZERA_VYPAD - this.mezera) * p;
+    this.panterSkok = this.y - 0.3 * Math.sin(p * Math.PI / 2) + Math.sin(p * Math.PI) * 0.4;
     if (this.casKonce > 2) {
       this.panterSkok = 0;
       this.y = 0;
@@ -1309,7 +1420,7 @@ AFRAME.registerComponent('dzungle-beh', {
     P.hlava.rotation.x = vypad ? 0.25 : -0.08 + (beh ? Math.sin(f + 0.6) * 0.05 : 0.12);
     P.hlava.rotation.y = vypad ? 0 : Math.sin(t * 0.7) * 0.18;
     // tlama: vrčí, po nárazu cení zuby, při výpadu řve naplno
-    var cilTlama = this.stav === 'konec' ? 1 : (this.klopyt > 0 ? 0.65 : 0.12 + Math.max(0, Math.sin(t * 1.7)) * 0.3);
+    var cilTlama = this.stav === 'konec' ? 1 : (this.klopyt > 0 ? 0.75 : 0.2 + Math.max(0, Math.sin(t * 1.7)) * 0.45);
     this.tlama += (cilTlama - this.tlama) * Math.min(1, dt * 8);
     P.celist.rotation.x = -0.05 - this.tlama * 0.55;
     for (i = 0; i < P.ocas.length; i++) {
@@ -1318,16 +1429,21 @@ AFRAME.registerComponent('dzungle-beh', {
     }
     var zare = 0.28 + Math.sin(t * 5) * 0.08 + (this.klopyt > 0 || vypad ? 0.3 : 0);
     P.oci[0].material.opacity = zare;
+    for (i = 0; i < P.sliny.length; i++) {   // sliny se natahují a odkapávají
+      var sl = P.sliny[i];
+      var cyklus = ((t * 0.6 + sl.faze) % 1);
+      sl.obj.scale.set(1, 0.03 + cyklus * (0.06 + this.tlama * 0.08), 1);
+    }
 
     // tělo opice – drží se pod hlavou hráče, nohy běží (při skoku skrčené)
     var kamera = this.kamera.getObject3D('camera');
     if (kamera) {
       kamera.getWorldPosition(this.vHlava);
-      this.opice.object3D.position.set(this.vHlava.x, 0, this.vHlava.z + 0.08);
+      this.opice.object3D.position.set(this.vHlava.x, -this.prikrceni * 0.6, this.vHlava.z + 0.08);
     }
     for (i = 0; i < this.opiceNohy.length; i++) {
       var noha = this.opiceNohy[i].object3D;
-      if (this.y - this.zem > 0.05) { noha.rotation.x = -1.1; } else {
+      if (this.prikrceni > 0.3) { noha.rotation.x = -1.4; } else if (this.y - this.zem > 0.05) { noha.rotation.x = -1.1; } else {
         noha.rotation.x = beh ? Math.sin(t * frekvence + i * Math.PI) * 0.8 : 0;
       }
     }
