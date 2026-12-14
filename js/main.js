@@ -725,6 +725,18 @@ AFRAME.registerComponent('dzungle-beh', {
     this.poSkoku = 0;      // po spuštění rukou ze skoku se chvíli nehlídá skluz
     this.skluzCas = 0;     // jak dlouho ještě klouže
     this.prikrceni = 0;    // 0 = stojí, 1 = leží ve skluzu
+    this.korekceX = 0;     // automatické vycentrování na dráhu (vyrovná fyzický posun hlavy do strany)
+    // Šipka na zemi před hráčem – ukazuje, ve které dráze je (žlutá „V“ ukazující dopředu).
+    this.sipka = new THREE.Group();
+    var matSipky = new THREE.MeshBasicMaterial({ color: '#ffe135', transparent: true, opacity: 0.6, depthWrite: false });
+    for (var r = -1; r <= 1; r += 2) {
+      var pruh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.01, 0.38), matSipky);
+      pruh.position.set(r * 0.12, 0, 0.1);
+      pruh.rotation.y = r * 0.7;
+      this.sipka.add(pruh);
+    }
+    this.sipka.visible = false;
+    this.svet.object3D.add(this.sipka);
     this.rekord = 0;
     try { this.rekord = parseInt(localStorage.getItem('dzungle-rekord'), 10) || 0; } catch (e) { }
 
@@ -1282,7 +1294,17 @@ AFRAME.registerComponent('dzungle-beh', {
     // při skluzu se svět zvedne = hráč je níž u země
     if (this.skluzCas > 0) { this.skluzCas -= dt; }
     this.prikrceni += ((this.skluzCas > 0 ? 1 : 0) - this.prikrceni) * Math.min(1, dt * 14);
-    this.svet.object3D.position.set(-this.hracX, -this.y + this.prikrceni * 0.6, 0);
+    // Automatické vycentrování: když se hráč v brýlích fyzicky posune nebo nakloní do strany,
+    // svět se posune s ním, takže je pořád přesně uprostřed své dráhy (i po skoku a skluzu).
+    var kam = this.kamera.getObject3D('camera');
+    if (kam) {
+      kam.getWorldPosition(this.vHlava);
+      this.korekceX += (this.vHlava.x - this.korekceX) * Math.min(1, dt * 10);
+    }
+    this.svet.object3D.position.set(-this.hracX + this.korekceX, -this.y + this.prikrceni * 0.6, 0);
+    // šipka dráhy: míří do cílové dráhy, leží na zemi / na keři kousek před hráčem
+    this.sipka.visible = this.stav === 'hra';
+    this.sipka.position.set(this.sipka.position.x + (DRAHY[this.draha] - this.sipka.position.x) * Math.min(1, dt * 20), this.zem + 0.04, -2.2);
     this.animuj(dt);
   },
 
@@ -1296,7 +1318,8 @@ AFRAME.registerComponent('dzungle-beh', {
     this.metry += dz;
 
     // plynulý přesun mezi drahami
-    this.hracX += (DRAHY[this.draha] - this.hracX) * Math.min(1, dt * 12);
+    this.hracX += (DRAHY[this.draha] - this.hracX) * Math.min(1, dt * 14);
+    if (Math.abs(DRAHY[this.draha] - this.hracX) < 0.01) { this.hracX = DRAHY[this.draha]; }   // přesně na střed dráhy
 
     if (this.tukCas > 0) { this.tukCas -= dt; }
     for (var d = 0; d < 3; d++) { this.obsazeno[d] -= dz; }
