@@ -37,23 +37,8 @@
         <a-plane rotation="-90 0 0" position="0 -0.03 -30" width="120" height="120" color="#2a4f1f"></a-plane>
 
         <!-- Černý panter: běží za hráčem (ohlédni se!) -->
-        <a-entity id="panter" position="0 0 4.5">
-          <a-entity id="panter-telo">
-            <a-box position="0 0.5 0" width="0.42" height="0.38" depth="1.15" color="#121212"></a-box>
-            <a-sphere position="0 0.72 -0.68" radius="0.19" color="#161616"></a-sphere>
-            <a-box position="0 0.66 -0.86" width="0.15" height="0.1" depth="0.12" color="#1c1c1c"></a-box>
-            <a-cone position="-0.1 0.9 -0.66" radius-bottom="0.06" radius-top="0" height="0.1" color="#121212"></a-cone>
-            <a-cone position="0.1 0.9 -0.66" radius-bottom="0.06" radius-top="0" height="0.1" color="#121212"></a-cone>
-            <a-sphere position="-0.08 0.77 -0.84" radius="0.03" material="shader: flat; color: #ffd400"></a-sphere>
-            <a-sphere position="0.08 0.77 -0.84" radius="0.03" material="shader: flat; color: #ffd400"></a-sphere>
-            <a-cylinder position="0 0.7 0.82" rotation="-55 0 0" radius="0.035" height="0.7" color="#121212"></a-cylinder>
-            <!-- nohy (otáčejí se při běhu) -->
-            <a-entity class="panter-noha" position="-0.14 0.42 -0.42"><a-cylinder position="0 -0.21 0" radius="0.055" height="0.44" color="#151515"></a-cylinder></a-entity>
-            <a-entity class="panter-noha" position="0.14 0.42 -0.42"><a-cylinder position="0 -0.21 0" radius="0.055" height="0.44" color="#151515"></a-cylinder></a-entity>
-            <a-entity class="panter-noha" position="-0.14 0.42 0.42"><a-cylinder position="0 -0.21 0" radius="0.055" height="0.44" color="#151515"></a-cylinder></a-entity>
-            <a-entity class="panter-noha" position="0.14 0.42 0.42"><a-cylinder position="0 -0.21 0" radius="0.055" height="0.44" color="#151515"></a-cylinder></a-entity>
-          </a-entity>
-        </a-entity>
+        <a-entity id="panter" position="0 0 4.5"></a-entity>
+        <!-- (tělo panteru – svaly, tlamu s tesáky, svítící oči, nohy a ocas – staví js/main.js) -->
         <!-- Překážky, banány, motýly a džungli přidává js/main.js -->
       </a-entity>
 
