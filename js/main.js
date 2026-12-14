@@ -9,7 +9,7 @@
  *
  * Malé jeskyně: pod nízký skalní převis se musí podklouznout (skluz).
  *
- * Ovládání v brýlích: mávnutí pravou rukou doprava = dráha vpravo, levou rukou doleva = vlevo,
+ * Ovládání v brýlích: mávnutí oběma rukama doprava = dráha vpravo, oběma rukama doleva = vlevo,
  * obě ruce nad hlavu = skok, obě ruce prudce dolů = skluz.
  * Na PC: A / D nebo šipky = dráhy, W / šipka nahoru / mezerník = skok, S / šipka dolů = skluz.
  */
@@ -29,14 +29,14 @@ function prvek(tag, atributy, rodic) {
 
 // Jednoduché zvuky generované v prohlížeči (žádné soubory z internetu).
 var zvukovyKontext = null;
-function zvuk(od, do_, delka, typ, hlasitost) {
+function zvuk(od, do_, delka, typ, hlasitost, zpozdeni) {
   try {
     if (!zvukovyKontext) { zvukovyKontext = new (window.AudioContext || window.webkitAudioContext)(); }
     var c = zvukovyKontext;
     if (c.state === 'suspended') { c.resume(); }
     var o = c.createOscillator();
     var g = c.createGain();
-    var t = c.currentTime;
+    var t = c.currentTime + (zpozdeni || 0);
     o.type = typ || 'sine';
     o.frequency.setValueAtTime(od, t);
     o.frequency.exponentialRampToValueAtTime(do_, t + delka);
@@ -503,34 +503,51 @@ function postavVysokyKer(delka, rampa) {
 }
 
 // ================= JESKYNĚ =================
-// Skalní převis: pilíře po stranách a nízký strop (spodek ve výšce ~0,85 m), krápníky, mech a kořeny.
+// Skalní brána: štíhlé pilíře po stranách a strop ve výšce ~1,1 m – velký otvor, ve skluzu
+// se pod ním hlava v pohodě vejde (ve skluzu jsou oči ~0,55 m nad zemí). Krápníky jen u krajů,
+// tmavý strop zevnitř, mech a svítící houbičky ukazují vchod.
+var VYSKA_JESKYNE = 1.1;   // spodek stropu (m)
 function postavJeskyni(sirka) {
   var G = tvary();
   var b = new Stavebnice();
   var SKALA = ['#6d6a63', '#5f5c56', '#7a766c'];
   var p = sirka / 2;
-  var i, x;
-  for (var s = -1; s <= 1; s += 2) {   // pilíře
-    b.pridej(G.koule0, s * (p + 0.05), 0.5, 0, 0.32, 0.6, 0.95, otoc(0, Math.random() * 6, 0), vyber(SKALA), 0.3, 0.5);
-    b.pridej(G.koule0, s * (p + 0.1), 1.35, 0, 0.36, 0.55, 1, otoc(0, Math.random() * 6, 0), vyber(SKALA), 0.3, 0.5);
+  var V = VYSKA_JESKYNE;
+  var i, x, s;
+  for (s = -1; s <= 1; s += 2) {   // štíhlé pilíře – vnitřní hrana je až na kraji dráhy
+    b.pridej(G.koule0, s * (p + 0.14), 0.45, 0, 0.2, 0.55, 0.75, otoc(0, nahodne(-0.15, 0.15), 0), vyber(SKALA), 0.3, 0.4);
+    b.pridej(G.koule0, s * (p + 0.16), 1.15, 0, 0.22, 0.5, 0.8, otoc(0, nahodne(-0.15, 0.15), 0), vyber(SKALA), 0.3, 0.4);
+    b.pridej(G.koule0, s * (p + 0.3), 0.25, 0.3, 0.25, 0.25, 0.3, null, vyber(SKALA), 0.3, 0.5); // balvany u paty
   }
-  // strop z několika balvanů
-  for (x = -p; x <= p + 0.01; x += 0.7) {
-    b.pridej(G.koule1, x, 1.45, nahodne(-0.1, 0.1), 0.55, 0.55, 0.95, otoc(0, Math.random() * 6, 0), vyber(SKALA), 0.3, 0.5);
+  // klenba stropu z balvanů – spodek přesně ve výšce V
+  for (x = -p - 0.1; x <= p + 0.11; x += 0.6) {
+    b.pridej(G.koule1, x, V + 0.42, nahodne(-0.08, 0.08), 0.5, 0.42, 0.9, otoc(0, Math.random() * 6, 0), vyber(SKALA), 0.3, 0.35);
   }
-  b.pridej(G.koule1, 0, 1.95, 0, p + 0.4, 0.35, 0.95, null, '#4f7f3a', 0.3, 0.5);   // mech a tráva navrchu
-  // krápníky a kořeny visící ze stropu (spodek ~0,85 m)
-  for (i = 0; i < Math.round(sirka * 3); i++) {
-    x = nahodne(-p + 0.1, p - 0.1);
-    b.pridej(G.kuzel, x, 0.98, nahodne(-0.6, 0.6), nahodne(0.04, 0.07), nahodne(0.15, 0.3), nahodne(0.04, 0.07), otoc(Math.PI, 0, 0), vyber(SKALA), 0.2);
+  b.pridej(G.kvadr, 0, V + 0.03, 0, sirka + 0.2, 0.06, 1.5, null, '#2b2925', 0.15);   // tmavý strop zevnitř
+  b.pridej(G.koule1, 0, V + 0.85, 0, p + 0.45, 0.28, 0.9, null, '#4f7f3a', 0.3, 0.5);   // mech a tráva navrchu
+  for (i = 0; i < Math.round(sirka * 3); i++) {   // kapradí na střeše
+    b.vetev(G.list, nahodne(-p, p), V + 1, nahodne(-0.5, 0.5), nahodne(-1, 1), 1.2, nahodne(-1, 1), nahodne(0.3, 0.5), 0.08, 0.02, vyber(ZELENE), 0.25);
   }
+  // krátké krápníky jen u krajů, aby nebyly v cestě hlavě
   for (i = 0; i < Math.round(sirka * 2); i++) {
-    b.vetev(G.valec, nahodne(-p, p), 1.1, nahodne(-0.8, 0.8), nahodne(-0.2, 0.2), -1, 0, nahodne(0.15, 0.3), 0.015, 0.015, '#4e3b2a', 0.2);
+    s = Math.random() < 0.5 ? -1 : 1;
+    x = s * nahodne(p - 0.28, p - 0.05);
+    b.pridej(G.kuzel, x, V - 0.06, nahodne(-0.6, 0.6), nahodne(0.03, 0.05), nahodne(0.1, 0.18), nahodne(0.03, 0.05), otoc(Math.PI, 0, 0), vyber(SKALA), 0.2);
   }
-  // tmavý vnitřek a svítící houbičky u pilířů
-  b.pridej(G.kvadr, 0, 1.15, -0.95, sirka + 0.3, 0.5, 0.05, null, '#25231f', 0.1);
+  // liány visící po stranách vchodu
   for (s = -1; s <= 1; s += 2) {
-    b.pridej(G.koule0, s * (p - 0.15), 0.05, 0.6, 0.06, 0.04, 0.06, null, '#b2ff59', 0.1);
+    for (i = 0; i < 2; i++) {
+      b.vetev(G.valec, s * (p - 0.05 - i * 0.12), V + 0.05, -0.75, s * 0.05, -1, 0, nahodne(0.35, 0.6), 0.012, 0.012, '#3e6b2a', 0.2);
+    }
+  }
+  // svítící houbičky u paty pilířů a na hraně stropu (ukazují otvor)
+  for (s = -1; s <= 1; s += 2) {
+    for (i = 0; i < 3; i++) {
+      b.pridej(G.koule0, s * (p - 0.05), 0.05, -0.6 + i * 0.6, 0.06, 0.04, 0.06, null, '#b2ff59', 0.1);
+    }
+  }
+  for (x = -p + 0.2; x <= p - 0.2 + 0.01; x += 0.35) {
+    b.pridej(G.koule0, x, V + 0.08, -0.76, 0.035, 0.025, 0.035, null, '#b2ff59', 0.1);
   }
   return b.objekt();
 }
@@ -672,6 +689,79 @@ function vrceni(sila, delka) {
   } catch (e) { /* bez zvuku */ }
 }
 
+// Ptačí cvrlikání v korunách stromů (2–4 rychlé tóny, náhodná výška).
+function ptak() {
+  var zaklad = nahodne(1800, 3200);
+  var pocet = 2 + Math.floor(Math.random() * 3);
+  for (var i = 0; i < pocet; i++) {
+    zvuk(zaklad, zaklad * nahodne(1.2, 1.6), 0.07, 'sine', 0.025, i * 0.11);
+  }
+}
+// Krátká vítězná melodie (zlatý banán, milník).
+function melodie(tony, hlasitost) {
+  for (var i = 0; i < tony.length; i++) { zvuk(tony[i], tony[i] * 1.01, 0.16, 'triangle', hlasitost || 0.08, i * 0.08); }
+}
+
+// ================= ČÁSTICE =================
+// Jeden 3D objekt z mnoha bodů (jiskry od banánů, prach, světlušky) = jedno vykreslení, šetří výkon.
+// Body žijí ve světě (#svet), takže ubíhají s džunglí k hráči.
+function Castice(pocet, velikost, aditivni) {
+  this.n = pocet;
+  this.pos = new Float32Array(pocet * 3);
+  this.barvy = new Float32Array(pocet * 3);
+  this.zaklad = new Float32Array(pocet * 3);   // původní barva (jiskry postupně hasnou)
+  this.v = new Float32Array(pocet * 3);
+  this.zivot = new Float32Array(pocet);
+  this.delka = new Float32Array(pocet);
+  this.tize = new Float32Array(pocet);
+  this.dalsi = 0;
+  this.aditivni = aditivni;
+  this.barva = new T.Color();
+  for (var i = 0; i < pocet; i++) { this.pos[i * 3 + 1] = -100; }
+  var g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(this.pos, 3));
+  g.setAttribute('color', new T.BufferAttribute(this.barvy, 3));
+  this.obj = new T.Points(g, new T.PointsMaterial({ size: velikost, vertexColors: true, transparent: true,
+    opacity: aditivni ? 1 : 0.85, depthWrite: false, blending: aditivni ? T.AdditiveBlending : T.NormalBlending }));
+  this.obj.frustumCulled = false;
+}
+// Vypustí jeden bod: poloha, rychlost, barva, délka života (s) a tíže (m/s²).
+Castice.prototype.vypust = function (x, y, z, vx, vy, vz, barva, delka, tize) {
+  var i = this.dalsi;
+  this.dalsi = (this.dalsi + 1) % this.n;
+  var j = i * 3;
+  this.pos[j] = x; this.pos[j + 1] = y; this.pos[j + 2] = z;
+  this.v[j] = vx; this.v[j + 1] = vy; this.v[j + 2] = vz;
+  this.barva.set(barva);
+  this.zaklad[j] = this.barva.r; this.zaklad[j + 1] = this.barva.g; this.zaklad[j + 2] = this.barva.b;
+  this.zivot[i] = delka; this.delka[i] = delka; this.tize[i] = tize || 0;
+};
+// Výbuch bodů do všech stran.
+Castice.prototype.vybuch = function (x, y, z, pocet, sila, barvy, delka, tize) {
+  for (var k = 0; k < pocet; k++) {
+    var a = Math.random() * Math.PI * 2, b = Math.random() * 2 - 1, r = Math.sqrt(1 - b * b) * sila;
+    this.vypust(x, y, z, Math.cos(a) * r, b * sila + sila * 0.5, Math.sin(a) * r,
+      barvy[k % barvy.length], delka * nahodne(0.6, 1.2), tize);
+  }
+};
+Castice.prototype.krok = function (dt, dz) {
+  for (var i = 0; i < this.n; i++) {
+    if (this.zivot[i] <= 0) { continue; }
+    var j = i * 3;
+    this.zivot[i] -= dt;
+    if (this.zivot[i] <= 0) { this.pos[j + 1] = -100; continue; }
+    this.v[j + 1] -= this.tize[i] * dt;
+    this.pos[j] += this.v[j] * dt;
+    this.pos[j + 1] += this.v[j + 1] * dt;
+    this.pos[j + 2] += this.v[j + 2] * dt + dz;
+    // jiskry hasnou (u sčítaných barev = průhlednost), prach jen na konci zmizí
+    var k = this.aditivni ? Math.min(1, this.zivot[i] / this.delka[i] * 2) : 1;
+    this.barvy[j] = this.zaklad[j] * k; this.barvy[j + 1] = this.zaklad[j + 1] * k; this.barvy[j + 2] = this.zaklad[j + 2] * k;
+  }
+  this.obj.geometry.attributes.position.needsUpdate = true;
+  this.obj.geometry.attributes.color.needsUpdate = true;
+};
+
 // ================= HRA =================
 
 AFRAME.registerComponent('dzungle-beh', {
@@ -686,6 +776,7 @@ AFRAME.registerComponent('dzungle-beh', {
     this.hud = document.querySelector('#hud');
     this.skore = document.querySelector('#skore');
     this.varovani = document.querySelector('#varovani');
+    this.bonus = document.querySelector('#bonus');
     this.menu = document.querySelector('#menu');
     this.info = document.querySelector('#info');
     this.nebe = document.querySelector('#nebe');
@@ -750,6 +841,18 @@ AFRAME.registerComponent('dzungle-beh', {
     this.panter.setObject3D('telo', this.pt.obj);
     this.postavPrekazky();
     this.postavBanany();
+    this.postavZlatyBanan();
+    // částice: jiskry a světlušky (svítí) + prach od nohou
+    this.jiskry = new Castice(320, 0.06, true);
+    this.prach = new Castice(90, 0.09, false);
+    this.svet.object3D.add(this.jiskry.obj);
+    this.svet.object3D.add(this.prach.obj);
+    this.dz = 0;           // o kolik se svět v tomto snímku posunul (pro částice)
+    this.casPtaka = 2;
+    this.svetlusky = 0;
+    this.krokPantera = 0;
+    this.bonusCas = 0;
+    this.magnet = 0;
 
     // Modely z internetu se načtou, pak se postaví džungle a keře.
     this.info.setAttribute('value', 'Nacitam dzungli...');
@@ -783,11 +886,12 @@ AFRAME.registerComponent('dzungle-beh', {
     this.info.setAttribute('value',
       'Jsi opice a utikas dzungli.\nZa tebou jde cerny panter - ohledni se!\n' +
       'Sbirej banany a uhybej prekazkam.\n\n' +
-      'BRYLE: mavni pravou rukou doprava = doprava,\nlevou rukou doleva = doleva,\n' +
+      'BRYLE: mavni obema rukama doprava = doprava,\nobema rukama doleva = doleva,\n' +
       'obe ruce nad hlavu = skok, obe ruce prudce dolu = skluz\n(pod nizke jeskyne).\n' +
       'Na vysoke kere vyskoc nebo vybehni po rampe\na bez o patro vys. Narazis-li celem do kere, je konec!\n' +
       'PC: A / D nebo sipky, mezernik = skok, S = skluz.\n' +
-      'Dva narazy rychle po sobe = panter te chyti!' +
+      'Dva narazy rychle po sobe = panter te chyti!\n' +
+      'Banany v rade = KOMBO az x5, ZLATY banan = magnet.' +
       (this.rekord ? '\nRekord: ' + this.rekord : ''));
   },
 
@@ -796,8 +900,19 @@ AFRAME.registerComponent('dzungle-beh', {
   // Šest úseků džungle za sebou; co uteče za hráče, přesune se zase dopředu.
   postavDzungli: function () {
     var svet = this.svet.object3D;
+    // sluneční paprsky prosvítající korunami (průsvitné kužely, sdílený materiál)
+    var matPaprsku = new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.1,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    var tvarPaprsku = new THREE.CylinderGeometry(0.2, 0.7, 8, 8, 1, true);
     for (var i = 0; i < POCET_USEKU; i++) {
       var obj = postavUsek();
+      for (var r = 0; r < 2; r++) {
+        var paprsek = new THREE.Mesh(tvarPaprsku, matPaprsku);
+        var strana = r ? 1 : -1;
+        paprsek.position.set(strana * nahodne(2.8, 5), 3.6, -r * 6 - nahodne(0, 5));
+        paprsek.rotation.set(nahodne(-0.15, 0.15), 0, -strana * nahodne(0.2, 0.4));
+        obj.add(paprsek);
+      }
       svet.add(obj);
       this.useky.push({ obj: obj, z: 18 - i * DELKA_USEKU });
     }
@@ -913,7 +1028,7 @@ AFRAME.registerComponent('dzungle-beh', {
       o = this.novaPrekazka(siroka ? 'tunel' : 'jeskyne', false, 0.9);
       o.podlez = true;
       o.vyskaPrek = 9;
-      o.el.setObject3D('mesh', postavJeskyni(siroka ? 4.4 : 1.35));
+      o.el.setObject3D('mesh', postavJeskyni(siroka ? 4.5 : 1.5));
     }
   },
 
@@ -924,6 +1039,25 @@ AFRAME.registerComponent('dzungle-beh', {
         'segments-radial': 6, 'segments-tubular': 12, material: 'color: #ffe135; emissive: #5a4500' }, el);
       this.banany.push({ el: el, aktivni: false, x: 0, y: 0, z: 0 });
     }
+  },
+
+  // Zlatý banán = magnet: 8 sekund si opice přitahuje všechny banány kolem.
+  postavZlatyBanan: function () {
+    var el = prvek('a-entity', { position: '0 -50 0', visible: 'false' }, this.svet);
+    prvek('a-torus', { radius: 0.16, 'radius-tubular': 0.045, arc: 130, rotation: '0 0 -65',
+      'segments-radial': 6, 'segments-tubular': 14, material: 'color: #ffc400; emissive: #ff8f00; emissiveIntensity: 0.8; metalness: 0.4; roughness: 0.3' }, el);
+    prvek('a-sphere', { radius: 0.3, 'segments-width': 10, 'segments-height': 8,
+      material: 'color: #ffd54f; shader: flat; transparent: true; opacity: 0.22; blending: additive; depthWrite: false' }, el);
+    this.zlaty = { el: el, aktivni: false, x: 0, y: 0, z: 0 };
+  },
+
+  // Krátký nápis nad skóre (kombo, magnet, milník).
+  ukazBonus: function (text, barva) {
+    this.bonus.setAttribute('value', text);
+    this.bonus.setAttribute('color', barva || '#ffd54f');
+    this.bonus.object3D.visible = true;
+    this.bonus.object3D.scale.set(1.4, 1.4, 1.4);
+    this.bonusCas = 1.6;
   },
 
   // ---------- průběh hry ----------
@@ -947,6 +1081,11 @@ AFRAME.registerComponent('dzungle-beh', {
     this.doRady = 12;         // za kolik metrů přijde další řada překážek
     this.casHudu = 0;
     this.casVrceni = 3;
+    this.serie = 0;           // banány v řadě bez nárazu
+    this.nasobic = 1;         // násobič bodů za banány (každých 10 banánů v řadě +1, max ×5)
+    this.bodyBanany = 0;
+    this.magnet = 0;
+    this.dalsiMilnik = 250;
     this.menu.object3D.visible = false;
     this.menu.object3D.position.y = -100; // pryč, aby na menu nemířil paprsek
     this.hud.object3D.visible = true;
@@ -961,6 +1100,9 @@ AFRAME.registerComponent('dzungle-beh', {
     for (i = 0; i < this.prekazky.length; i++) { this.schovej(this.prekazky[i]); }
     for (i = 0; i < this.banany.length; i++) { this.schovej(this.banany[i]); }
     for (i = 0; i < this.kere.length; i++) { this.schovej(this.kere[i]); }
+    this.schovej(this.zlaty);
+    this.magnet = 0;
+    this.bonus.object3D.visible = false;
   },
 
   schovej: function (o) {
@@ -972,8 +1114,9 @@ AFRAME.registerComponent('dzungle-beh', {
     this.stav = 'konec';
     this.casKonce = 0;
     this.varovani.object3D.visible = false;
+    this.bonus.object3D.visible = false;
     var metry = Math.floor(this.metry);
-    var body = metry + this.pocetBananu * 10;
+    var body = metry + this.bodyBanany;
     var novy = body > this.rekord;
     if (novy) {
       this.rekord = body;
@@ -1015,7 +1158,6 @@ AFRAME.registerComponent('dzungle-beh', {
     zvuk(250, 700, 0.25, 'triangle', 0.12);
   },
 
-  // Ruce: poloha obou dlaní vůči hlavě určuje dráhu, ruce nad hlavou = skok.
   // Skluz: opice se na chvíli přikrčí k zemi (projde pod jeskyní). Ve vzduchu rychle spadne dolů.
   skluz: function () {
     if (this.stav !== 'hra') { return; }
@@ -1024,7 +1166,7 @@ AFRAME.registerComponent('dzungle-beh', {
     this.skluzCas = 0.85;
   },
 
-  // Ruce: mávnutí pravou rukou doprava = dráha vpravo, levou doleva = dráha vlevo,
+  // Ruce: mávnutí OBĚMA rukama doprava = dráha vpravo, oběma doleva = dráha vlevo,
   // obě ruce nad hlavou = skok, obě ruce prudce dolů = skluz.
   ovladaniRukama: function (dt) {
     if (this.cekaniRuce > 0) { this.cekaniRuce -= dt; }
@@ -1033,7 +1175,7 @@ AFRAME.registerComponent('dzungle-beh', {
     var kamera = this.kamera.getObject3D('camera');
     if (!kamera) { return; }
     kamera.getWorldPosition(this.vHlava);
-    var n = 0, dolu = 0, nejnizsi = Infinity, nejvyssi = -Infinity;
+    var n = 0, dolu = 0, doprava = 0, doleva = 0, nejnizsi = Infinity, nejvyssi = -Infinity;
     for (var i = 0; i < this.ruce.length; i++) {
       var ruka = this.ruce[i];
       var ovladani = ruka.components['hand-tracking-controls'];
@@ -1058,14 +1200,18 @@ AFRAME.registerComponent('dzungle-beh', {
       n++;
       nejnizsi = Math.min(nejnizsi, this.vRuka.y);
       nejvyssi = Math.max(nejvyssi, this.vRuka.y);
-      // rychlé mávnutí do strany (víc do strany než nahoru/dolů)
-      if (this.cekaniRuce <= 0 && Math.abs(stav.v.x) > 1.1 && Math.abs(stav.v.x) > Math.abs(stav.v.y) * 1.3) {
-        if (ovladani.data.hand === 'right' && stav.v.x > 0) { this.zmenDrahu(this.draha + 1); this.cekaniRuce = 0.4; }
-        if (ovladani.data.hand === 'left' && stav.v.x < 0) { this.zmenDrahu(this.draha - 1); this.cekaniRuce = 0.4; }
+      // rychlý pohyb ruky do strany (víc do strany než nahoru/dolů)
+      if (Math.abs(stav.v.x) > 0.9 && Math.abs(stav.v.x) > Math.abs(stav.v.y) * 1.2) {
+        if (stav.v.x > 0) { doprava++; } else { doleva++; }
       }
       if (stav.v.y < -1.1) { dolu++; }
     }
     if (!n) { return; }
+    // změna dráhy jen když obě ruce mávnou stejným směrem
+    if (this.cekaniRuce <= 0 && n === 2) {
+      if (doprava === 2) { this.zmenDrahu(this.draha + 1); this.cekaniRuce = 0.4; }
+      if (doleva === 2) { this.zmenDrahu(this.draha - 1); this.cekaniRuce = 0.4; }
+    }
     var nahore = n === 2 && nejnizsi > this.vHlava.y;
     if (nahore && !this.ruceNahore) { this.skoc(); }
     if (!nahore && this.ruceNahore) { this.poSkoku = 0.7; }   // ruce padající ze skoku nejsou skluz
@@ -1076,6 +1222,14 @@ AFRAME.registerComponent('dzungle-beh', {
   // Nová řada překážek daleko vpředu (v mlze).
   spawnRada: function (z) {
     var i;
+    if (!this.zlaty.aktivni && this.magnet <= 0 && this.metry > 80 && Math.random() < 0.05) {
+      var zd = [0, 1, 2].filter(function (d) { return this.obsazeno[d] <= 0; }, this);
+      if (zd.length) {
+        this.zlaty.aktivni = true;
+        this.zlaty.x = DRAHY[vyber(zd)]; this.zlaty.y = 0.75; this.zlaty.z = z + 5;
+        this.zlaty.el.object3D.visible = true;
+      }
+    }
     var volne = [0, 1, 2].filter(function (d) { return this.obsazeno[d] <= 0; }, this);
     // vysoký keř v jedné z volných drah
     if (volne.length >= 2 && Math.random() < 0.32) {
@@ -1173,6 +1327,18 @@ AFRAME.registerComponent('dzungle-beh', {
   // Posune všechno ve světě o dz směrem k hráči a recykluje to, co je za ním.
   posunSvet: function (dz, dt) {
     var i, d, o, p;
+    this.dz += dz;
+    var Z = this.zlaty;
+    if (Z.aktivni) {
+      Z.z += dz;
+      if (Z.z > KONEC) { this.schovej(Z); } else {
+        Z.el.object3D.position.set(Z.x, Z.y + Math.sin(this.cas * 4) * 0.08, Z.z);
+        Z.el.object3D.rotation.y = this.cas * 4;
+        if (Math.random() < dt * 12) {
+          this.jiskry.vypust(Z.x + nahodne(-0.2, 0.2), Z.y + nahodne(-0.2, 0.2), Z.z, 0, 0.4, 0, '#ffd54f', 0.6, 0);
+        }
+      }
+    }
     for (i = 0; i < this.useky.length; i++) {
       var u = this.useky[i];
       u.z += dz;
@@ -1216,6 +1382,12 @@ AFRAME.registerComponent('dzungle-beh', {
       if (!b.aktivni) { continue; }
       b.z += dz;
       if (b.z > KONEC) { this.schovej(b); continue; }
+      if (this.magnet > 0 && b.z > -9 && b.z < 0.6) {   // magnet: banány letí k opici
+        var tah = Math.min(1, dt * 7);
+        b.x += (this.hracX - b.x) * tah;
+        b.y += (0.6 + this.y - b.y) * tah;
+        b.z += (0 - b.z) * tah * 0.5;
+      }
       b.el.object3D.position.set(b.x, b.y + Math.sin(this.cas * 3 + b.z) * 0.04, b.z);
       b.el.object3D.rotation.y = this.cas * 3 + b.z;
     }
@@ -1241,14 +1413,40 @@ AFRAME.registerComponent('dzungle-beh', {
       if (!b.aktivni) { continue; }
       if (Math.abs(b.z) < 0.5 && Math.abs(b.x - this.hracX) < 0.55 && Math.abs(b.y - teloY) < 0.75) {
         this.schovej(b);
-        this.pocetBananu++;
-        zvuk(900, 1800, 0.12, 'square', 0.06);
+        this.seberBanan(b);
       }
     }
+    var Z = this.zlaty;
+    if (Z.aktivni && Math.abs(Z.z) < 0.6 && Math.abs(Z.x - this.hracX) < 0.6 && Math.abs(Z.y - teloY) < 0.8) {
+      this.schovej(Z);
+      this.magnet = 8;
+      this.jiskry.vybuch(Z.x, Z.y, Z.z - 0.6, 40, 2.2, ['#ffd54f', '#ffffff', '#ff9800'], 0.9, 2);
+      melodie([523, 659, 784, 1047, 1319], 0.09);
+      this.ukazBonus('MAGNET NA BANANY!', '#ffc400');
+    }
+  },
+
+  // Sebraný banán: body podle násobiče, jiskry a tón, který s řadou stoupá.
+  seberBanan: function (b) {
+    this.pocetBananu++;
+    this.serie++;
+    var novy = Math.min(5, 1 + Math.floor(this.serie / 10));
+    if (novy > this.nasobic) {
+      this.nasobic = novy;
+      this.ukazBonus('KOMBO x' + novy + '!', '#ffe135');
+      melodie([660, 880, 1320], 0.07);
+    }
+    this.bodyBanany += 10 * this.nasobic;
+    var vyska = (this.serie % 10) * 70;
+    zvuk(900 + vyska, 1800 + vyska, 0.12, 'square', 0.05);
+    this.jiskry.vybuch(b.x, b.y, b.z - 0.4, 9, 1.4, ['#ffe135', '#fff59d', '#ffffff'], 0.45, 3);
   },
 
   naraz: function (o, doKere) {
     if (o) { o.zasazena = true; }
+    this.serie = 0;
+    this.nasobic = 1;
+    this.prach.vybuch(this.hracX, this.y + 0.5, -0.8, 24, 2.5, ['#8d6e63', '#6d4c41', '#4caf50', '#a1887f'], 0.6, 6);
     this.blikani = 0.3;
     this.nebeObj.material.color.set('#ff9a8a');
     this.el.sceneEl.setAttribute('fog', 'color', '#c9776b');
@@ -1269,6 +1467,7 @@ AFRAME.registerComponent('dzungle-beh', {
   tick: function (t, dtMs) {
     var dt = Math.min(dtMs || 16, 50) / 1000;
     this.cas += dt;
+    this.dz = 0;
 
     if (this.stav === 'hra') {
       this.krokHry(dt);
@@ -1305,7 +1504,47 @@ AFRAME.registerComponent('dzungle-beh', {
     // šipka dráhy: míří do cílové dráhy, leží na zemi / na keři kousek před hráčem
     this.sipka.visible = this.stav === 'hra';
     this.sipka.position.set(this.sipka.position.x + (DRAHY[this.draha] - this.sipka.position.x) * Math.min(1, dt * 20), this.zem + 0.04, -2.2);
+    this.efekty(dt);
     this.animuj(dt);
+  },
+
+  // Částice, světlušky, ptáci a nápisy – „šťáva“ hry.
+  efekty: function (dt) {
+    // světlušky poletují v džungli po stranách stezky (víc, když se běží)
+    this.svetlusky += dt * (this.stav === 'hra' ? 14 : 5);
+    while (this.svetlusky >= 1) {
+      this.svetlusky -= 1;
+      var s = Math.random() < 0.5 ? -1 : 1;
+      this.jiskry.vypust(s * nahodne(2.2, 6), nahodne(0.4, 3.2), nahodne(-38, -6),
+        nahodne(-0.2, 0.2), nahodne(-0.1, 0.25), nahodne(-0.2, 0.2), vyber(['#c6ff00', '#ffee58', '#b2ff59']), nahodne(2.5, 5), 0);
+    }
+    // ve skluzu odletuje prach od nohou
+    if (this.stav === 'hra' && this.skluzCas > 0 && this.y - this.zem < 0.05 && Math.random() < dt * 40) {
+      this.prach.vypust(this.hracX + nahodne(-0.25, 0.25), this.zem + 0.03, 0.1, nahodne(-0.6, 0.6), nahodne(0.4, 1.2), 1.5,
+        this.zem > 0 ? '#5b8c34' : '#a1887f', 0.4, 3);
+    }
+    this.jiskry.krok(dt, this.dz);
+    this.prach.krok(dt, this.dz);
+    // ptáci v korunách
+    this.casPtaka -= dt;
+    if (this.casPtaka <= 0) { ptak(); this.casPtaka = nahodne(1.5, 5); }
+    // nápis bonusu se zmenší na normální velikost a pak zmizí
+    if (this.bonusCas > 0) {
+      this.bonusCas -= dt;
+      var sk = this.bonus.object3D.scale.x;
+      sk += (1 - sk) * Math.min(1, dt * 10);
+      this.bonus.object3D.scale.set(sk, sk, sk);
+      if (this.bonusCas <= 0) { this.bonus.object3D.visible = false; }
+    }
+    // magnet
+    if (this.magnet > 0) {
+      this.magnet -= dt;
+      if (Math.random() < dt * 20) {
+        var a = Math.random() * Math.PI * 2;
+        this.jiskry.vypust(this.hracX + Math.cos(a) * 0.5, this.y + 0.6 + Math.sin(a) * 0.5, -0.4, 0, 0, 0, '#ffc400', 0.3, 0);
+      }
+      if (this.magnet <= 0) { zvuk(800, 300, 0.3, 'triangle', 0.08); }
+    }
   },
 
   krokHry: function (dt) {
@@ -1354,7 +1593,15 @@ AFRAME.registerComponent('dzungle-beh', {
     this.casHudu -= dt;
     if (this.casHudu <= 0) {
       this.casHudu = 0.15;
-      this.skore.setAttribute('value', 'BANANY ' + this.pocetBananu + '   |   ' + Math.floor(this.metry) + ' m');
+      this.skore.setAttribute('value', 'BANANY ' + this.pocetBananu + (this.nasobic > 1 ? '  x' + this.nasobic : '') +
+        '  |  ' + Math.floor(this.metry) + ' m\nSKORE ' + (Math.floor(this.metry) + this.bodyBanany) +
+        (this.magnet > 0 ? '   MAGNET ' + Math.ceil(this.magnet) : ''));
+    }
+    // milník každých 250 m – fanfára, džungle zrychlí
+    if (this.metry >= this.dalsiMilnik) {
+      this.ukazBonus(this.dalsiMilnik + ' m! ZRYCHLUJES!', '#80ff80');
+      melodie([392, 523, 659, 784], 0.07);
+      this.dalsiMilnik += 250;
     }
   },
 
@@ -1386,8 +1633,21 @@ AFRAME.registerComponent('dzungle-beh', {
     } else {
       this.vy -= 24 * dt;
       this.y += this.vy * dt;
-      if (this.y < zem) { this.y = zem; this.vy = 0; }
+      if (this.y < zem) {
+        if (this.vy < -4) { this.dopad(zem); }
+        this.y = zem; this.vy = 0;
+      }
     }
+  },
+
+  // Dopad po skoku – obláček prachu (na keři lístečky) a tupé žuchnutí.
+  dopad: function (zem) {
+    for (var i = 0; i < 12; i++) {
+      var a = Math.random() * Math.PI * 2;
+      this.prach.vypust(this.hracX + Math.cos(a) * 0.15, zem + 0.05, -0.35 + Math.sin(a) * 0.15,
+        Math.cos(a) * 1.2, nahodne(0.3, 0.8), Math.sin(a) * 1.2, zem > 0 ? '#5b8c34' : '#a1887f', 0.45, 3);
+    }
+    zvuk(140, 60, 0.12, 'sine', 0.15);
   },
 
   // Panter skočí na opici, pak se ukáže menu s výsledkem.
@@ -1422,6 +1682,12 @@ AFRAME.registerComponent('dzungle-beh', {
     this.panter.object3D.position.set(this.panterX, this.panterSkok || 0, this.mezera);
     this.fazeBehu = (this.fazeBehu || 0) + dt * (beh ? 5 + this.rychlost * 0.75 : 0);
     var f = this.fazeBehu;
+    // dupání tlap: při každém doskoku cvalu tupá rána (blíž = hlasitější)
+    var krok = Math.floor(f / Math.PI);
+    if (beh && krok !== this.krokPantera && this.stav === 'hra') {
+      zvuk(95, 38, 0.14, 'sine', this.klopyt > 0 ? 0.3 : 0.1);
+    }
+    this.krokPantera = krok;
     var vypad = this.stav === 'konec' ? Math.min(1, this.casKonce / 0.3) : 0;
     for (i = 0; i < P.nohy.length; i++) {
       var n = P.nohy[i];
