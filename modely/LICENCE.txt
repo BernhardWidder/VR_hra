@@ -1,0 +1,8 @@
+Modely v této složce jsou volné dílo (CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/).
+
+bush_green.glb, bush_dark.glb, banana_plant.glb, tropical_tree.glb, palm_tree.glb, cecropia_tree.glb
+  Autor: Kayque Rotondo – "Nature & Countryside Low Poly 3D Models"
+  https://github.com/kayquer/nature-countryside-low-poly-3d-models
+
+bridgeRamp.glb
+  Autor: Kenney (www.kenney.nl) – "Platformer Kit"
