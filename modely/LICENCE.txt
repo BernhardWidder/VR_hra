@@ -6,3 +6,13 @@ bush_green.glb, bush_dark.glb, banana_plant.glb, tropical_tree.glb, palm_tree.gl
 
 bridgeRamp.glb
   Autor: Kenney (www.kenney.nl) – "Platformer Kit"
+
+Poly Haven – volné dílo CC0 1.0, https://polyhaven.com/license
+Pro Quest vybrané části z glTF, zjednodušené sítě, upravené měřítko a zmenšené textury.
+balvan.glb – Kless Gyzen, https://polyhaven.com/a/rock_moss_set_01
+kamen.glb – Dario Barresi a Rico Cilliers, https://polyhaven.com/a/stone_01
+kapradi.glb – Rob Tuytel a Rico Cilliers, https://polyhaven.com/a/fern_02
+parez.glb – Rob Tuytel, https://polyhaven.com/a/tree_stump_01
+banan.glb – Alexander Shulha, https://polyhaven.com/a/bananas
+dlazba.jpg a dlazba-n.jpg – Rob Tuytel, https://polyhaven.com/a/cobblestone_floor_08
+kmen.glb – Rob Tuytel, https://polyhaven.com/a/dead_tree_trunk
