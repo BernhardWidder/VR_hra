@@ -7,7 +7,7 @@
   <script src="https://cdn.jsdelivr.net/npm/aframe@1.8.0/dist/aframe-v1.8.0.min.js"></script>
   <script src="js/interakce.js"></script>
   <!-- ?v=... = verze hry: po každé změně main.js zvýšit, jinak prohlížeč (i Quest) může držet starou verzi z cache -->
-  <script src="js/main.js?v=7"></script>
+  <script src="js/main.js?v=8"></script>
 </head>
 <body>
   <a-scene>
@@ -52,45 +52,16 @@
         <a-torus position="0 0.5 0.22" rotation="0 90 0" radius="0.18" radius-tubular="0.025" arc="200" color="#6b3f20"></a-torus>
       </a-entity>
 
-      <!-- Skóre a varování během hry -->
-      <a-entity id="hud" visible="false">
-        <a-plane position="0 2.5 -5.02" width="3" height="0.7" color="#3e2723"></a-plane>
-        <a-text id="skore" value="BANANY 0  |  0 m\nSKORE 0" position="0 2.5 -5" align="center" width="4" color="#ffe135"></a-text>
-        <a-text id="varovani" value="! PANTER TE DOHANI !" position="0 2 -5" align="center" width="4" color="#ff5252" visible="false"></a-text>
-        <!-- Krátké nápisy: kombo, magnet, milník -->
-        <a-text id="bonus" value="" position="0 3.1 -5" align="center" width="5" color="#ffd54f" visible="false"></a-text>
-      </a-entity>
-
-      <!-- Blackjack s panterem před honičkou: karty a logiku přidává js/main.js -->
+      <!-- Tabule a aktivní plochy jsou součástí 3D scény i ve VR. -->
+      <a-entity id="hud" position="0 2.38 -2" visible="false"></a-entity>
+      <a-entity id="menu" position="0 1.2 -1.35"></a-entity>
       <a-entity id="blackjack" visible="false" position="0 -10 0">
-        <!-- stůl: pařez se zeleným suknem -->
-        <a-cylinder position="0 0.37 -0.85" radius="0.62" height="0.74" color="#5d4037" segments-radial="14"></a-cylinder>
-        <a-cylinder position="0 0.75 -0.85" radius="0.74" height="0.04" color="#6d4c41" segments-radial="24"></a-cylinder>
-        <a-cylinder position="0 0.772 -0.85" radius="0.67" height="0.01" color="#1b5e20" segments-radial="24"></a-cylinder>
-        <!-- tlačítka na kraji stolu: zmáčkni prstem (nebo paprsek / klik myší) -->
-        <a-cylinder id="bj-karta" tlacitko position="-0.2 0.795 -0.3" radius="0.065" height="0.035" color="#43a047"></a-cylinder>
-        <a-text value="KARTU" position="-0.2 0.88 -0.3" rotation="-30 0 0" align="center" width="2" color="#ffffff"></a-text>
-        <a-cylinder id="bj-staci" tlacitko position="0.2 0.795 -0.3" radius="0.065" height="0.035" color="#e53935"></a-cylinder>
-        <a-text value="STACI" position="0.2 0.88 -0.3" rotation="-30 0 0" align="center" width="2" color="#ffffff"></a-text>
-        <!-- tabule: body a zprávy -->
-        <a-plane position="0 2.4 -2.2" width="2.4" height="0.8" color="#3e2723"></a-plane>
-        <a-text value="BLACKJACK S PANTEREM" position="0 2.7 -2.18" align="center" width="3" color="#ffe135"></a-text>
-        <a-text id="bj-info" value="" position="0 2.35 -2.18" align="center" width="2.4" color="#ffffff"></a-text>
-      </a-entity>
-
-      <!-- Menu: start a výsledky -->
-      <a-entity id="menu">
-        <a-plane position="0 1.95 -3.62" width="3.3" height="2" color="#4e342e"></a-plane>
-        <a-text value="DZUNGLE UTEK" position="0 2.65 -3.58" align="center" width="5" color="#ffe135"></a-text>
-        <a-text id="info" value="" position="0 1.95 -3.58" align="center" width="2.9" color="#ffffff"></a-text>
-        <!-- START: namiř paprskem a štípni (na PC klik) -->
-        <a-box id="start-cedule" class="clickable" position="0 1.2 -3.5" width="1.2" height="0.35" depth="0.08" color="#2e7d32">
-          <a-text value="START" position="0 0 0.05" align="center" width="3" color="#ffffff"></a-text>
-        </a-box>
-        <!-- START i tlačítkem na pařezu – zmáčkni ukazováčkem -->
-        <a-cylinder position="0.32 0.39 -0.45" radius="0.1" height="0.78" color="#6d4c41"></a-cylinder>
-        <a-cylinder id="start-tlacitko" tlacitko position="0.32 0.795 -0.45" radius="0.06" height="0.03" color="#e53935"></a-cylinder>
-        <a-text value="START" position="0.32 0.92 -0.45" align="center" width="2" color="#ffffff"></a-text>
+        <a-cylinder position="0 0.37 -0.85" radius="0.31" height="0.74" color="#442038"></a-cylinder>
+        <a-cylinder position="0 0.73 -0.85" radius="0.75" height="0.08" color="#3b1832" segments-radial="64"></a-cylinder>
+        <a-torus position="0 0.77 -0.85" rotation="90 0 0" radius="0.73" radius-tubular="0.024" material="shader: flat; color: #ffba22"></a-torus>
+        <!-- Dodatečná hmatová tlačítka pro ruce na Questu. -->
+        <a-cylinder id="bj-karta" tlacitko position="-0.245 0.8 -0.37" radius="0.065" height="0.04" color="#60ff22"></a-cylinder>
+        <a-cylinder id="bj-staci" tlacitko position="0.245 0.8 -0.37" radius="0.065" height="0.04" color="#ff2561"></a-cylinder>
       </a-entity>
 
     </a-entity>
